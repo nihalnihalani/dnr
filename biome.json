@@ -9,6 +9,7 @@
       "!fixtures",
       "!reports",
       "!work",
+      "!.dnr/cache",
       "!**/*.md",
       "!**/*.yml",
       "!**/*.yaml",

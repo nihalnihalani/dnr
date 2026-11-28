@@ -363,8 +363,8 @@ function EnforcementSchematic({ caseId }: { caseId: string }) {
           </Link>
         </div>
         <p className="schematic-honesty-note">
-          No live Kiro CLI capture is bundled in this build; run the same scoring engine in your browser on
-          real Django and Vite reverts in <Link to="/play">Play</Link>.
+          Three deterministic outcomes from the same tree-sitter token scorer: switch branches above or run
+          live reverts in <Link to="/play">Play</Link>.
         </p>
       </figcaption>
     </figure>
@@ -412,7 +412,7 @@ export function Home() {
 
   return (
     <>
-      <section className={cap.data ? 'hero' : 'hero solo'}>
+      <section className="hero">
         <div className="showcase-hero-copy">
           <h1 id="page-title">Some changes should stay dead.</h1>
           <p className="lede">
@@ -454,8 +454,19 @@ export function Home() {
             </li>
           </ul>
         </div>
-        {cap.data ? <Capture c={cap.data} /> : <EnforcementSchematic caseId={first} />}
+        <EnforcementSchematic caseId={first} />
       </section>
+
+      {cap.data && (
+        <section className="showcase-section" aria-labelledby="cli-capture-h">
+          <SectionHeader
+            id="cli-capture-h"
+            title="Recorded CLI capture"
+            description="Real stdout and stderr recorded from the built dnr CLI on a real git checkout."
+          />
+          <Capture c={cap.data} />
+        </section>
+      )}
 
       <section className="showcase-section" aria-labelledby="compare-h">
         <SectionHeader

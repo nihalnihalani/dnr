@@ -1,0 +1,49 @@
+{
+  "generated_at": "2026-11-28T16:02:05.329Z",
+  "config": null,
+  "threshold": 0.6,
+  "role": "all",
+  "branch": "origin/main",
+  "totals": {
+    "orders": 2,
+    "N": 11,
+    "F": 0,
+    "RL": 0,
+    "warn_blocks": 11
+  },
+  "orders": [
+    {
+      "id": "dnr-43933a1dca",
+      "role": null,
+      "scanned": 1,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [
+        "0e1d950fbb44878f6972a0e5730f69f98caf468e"
+      ],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-d0e4dd5cdd",
+      "role": null,
+      "scanned": 10,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [
+        "32e266dc5b756b52e6db4f4f453f51274aa9234e",
+        "56ed37e17e5b1a509aa68a0c797dcff34fcc1366",
+        "a32c7075cf634aee1f4f3deecd27f194097ec0c2",
+        "0f4fff79d33b7cc84822e66bd1fc16caf8222e3a",
+        "7f66c3b41f0fb0fb938d7b96e20a28dccdaa2ecd",
+        "8f84f269353e242e72eea55aa58df92d87df0453",
+        "f970a98e464320c09dde8d45009eadfb4d038a57",
+        "5f90dc2468bc52373efe4b231c4eb383b3f1edd2",
+        "0d0e7f15038360c158b6d22c679b47b21557fa1f",
+        "816ea69cb8d24df97611935384d380a752c14e0f"
+      ],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    }
+  ]
+}

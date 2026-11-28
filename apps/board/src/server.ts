@@ -6,9 +6,10 @@
  * `/api/*` needs the cookie (401); mutating requests also need an exact Origin and `X-DNR-CSRF: 1` (403).
  */
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { type FSWatcher, watch } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, resolve, sep } from 'node:path';
-import type { ApiErrorBody, BoardStatus, Health } from '@dnr/ui/model';
+import type { ApiErrorBody, BoardStatus, BoardUpdateKind, Health } from '@dnr/ui/model';
 import { checkTransition } from '@dnr/ui/model';
 import { type Context, Hono } from 'hono';
 import { getCookie } from 'hono/cookie';
@@ -43,6 +44,8 @@ export interface BoardContext {
   /** Hosted Playground origin(s) allowed to probe /api/health with CORS. */
   playgroundOrigin: string | string[];
   staticDir: string;
+  /** Optional `.dnr` directory to watch for live SSE updates; defaults to `<cwd>/.dnr`. */
+  watchDir?: string | undefined;
   now: () => number;
   user: string;
 }
@@ -60,6 +63,10 @@ export interface BoardAuth {
 export interface BoardApp {
   app: Hono;
   auth: BoardAuth;
+  /** Push an SSE update event immediately to connected `/api/stream` clients. */
+  emit(kind: BoardUpdateKind): void;
+  /** Tear down any active file watchers and SSE timers. */
+  close(): void;
 }
 
 const token = (bytes: number): string => randomBytes(bytes).toString('base64url');
@@ -171,6 +178,105 @@ function parse<T>(schema: z.ZodType<T>, v: unknown): T {
   return r.data;
 }
 
+const SSE_ENCODER = new TextEncoder();
+const SSE_CONNECTED = SSE_ENCODER.encode(': connected\n\n');
+const SSE_KEEPALIVE = SSE_ENCODER.encode(': keepalive\n\n');
+const SSE_DEBOUNCE_MS = 100;
+const SSE_KEEPALIVE_MS = 30_000;
+
+function createSseHub(watchDir: string, now: () => number) {
+  const clients = new Set<(chunk: Uint8Array) => void>();
+  const watchers: FSWatcher[] = [];
+  const timers = new Map<BoardUpdateKind, ReturnType<typeof setTimeout>>();
+  let keepalive: ReturnType<typeof setInterval> | null = null;
+
+  const broadcast = (chunk: Uint8Array) => {
+    for (const send of [...clients]) send(chunk);
+  };
+
+  const emit = (kind: BoardUpdateKind) => {
+    if (clients.size === 0) return;
+    broadcast(SSE_ENCODER.encode(`event: update\ndata: ${JSON.stringify({ kind, ts: now() })}\n\n`));
+  };
+
+  const scheduleEmit = (kind: BoardUpdateKind) => {
+    const prev = timers.get(kind);
+    if (prev) clearTimeout(prev);
+    const t = setTimeout(() => {
+      timers.delete(kind);
+      emit(kind);
+    }, SSE_DEBOUNCE_MS);
+    t.unref?.();
+    timers.set(kind, t);
+  };
+
+  const tryWatch = (target: string, onEvent: (filename: string | null) => void) => {
+    try {
+      const w = watch(target, { persistent: false }, (_eventType, filename) => {
+        onEvent(filename ? String(filename) : null);
+      });
+      w.on('error', () => {});
+      w.unref?.();
+      watchers.push(w);
+    } catch {
+      // Directory or file may not exist yet; tolerate gracefully.
+    }
+  };
+
+  const startWatchers = () => {
+    if (watchers.length > 0 || keepalive !== null) return;
+    tryWatch(join(watchDir, 'orders'), () => scheduleEmit('orders'));
+    tryWatch(watchDir, (filename) => {
+      if (!filename) {
+        scheduleEmit('orders');
+        scheduleEmit('events');
+      } else if (filename.includes('event')) {
+        scheduleEmit('events');
+      } else if (filename === 'orders') {
+        scheduleEmit('orders');
+      }
+    });
+    tryWatch(join(watchDir, 'events.jsonl'), () => scheduleEmit('events'));
+    keepalive = setInterval(() => broadcast(SSE_KEEPALIVE), SSE_KEEPALIVE_MS);
+    keepalive.unref?.();
+  };
+
+  const stopWatchers = () => {
+    for (const w of watchers.splice(0)) {
+      try {
+        w.close();
+      } catch {
+        // Ignore already-closed watchers.
+      }
+    }
+    for (const t of timers.values()) clearTimeout(t);
+    timers.clear();
+    if (keepalive !== null) {
+      clearInterval(keepalive);
+      keepalive = null;
+    }
+  };
+
+  const subscribe = (send: (chunk: Uint8Array) => void): (() => void) => {
+    clients.add(send);
+    if (clients.size === 1) startWatchers();
+    let active = true;
+    return () => {
+      if (!active) return;
+      active = false;
+      clients.delete(send);
+      if (clients.size === 0) stopWatchers();
+    };
+  };
+
+  const close = () => {
+    clients.clear();
+    stopWatchers();
+  };
+
+  return { emit, subscribe, close };
+}
+
 export function createBoardApp(ctx: BoardContext): BoardApp {
   const loopbackHost = `127.0.0.1:${ctx.port}`;
   const launchHost = ctx.host === '127.0.0.1' ? loopbackHost : `dnr-${ctx.rand}.localhost:${ctx.port}`;
@@ -181,6 +287,7 @@ export function createBoardApp(ctx: BoardContext): BoardApp {
   const cookieValue = randomBytes(32).toString('hex');
   const nonces = new Map<string, number>();
   const tickets = new Map<string, number>();
+  const sse = createSseHub(ctx.watchDir ?? join(process.cwd(), '.dnr'), ctx.now);
   let active: string | null = null;
 
   const auth: BoardAuth = {
@@ -203,7 +310,7 @@ export function createBoardApp(ctx: BoardContext): BoardApp {
     if (!c.res.headers.has('Content-Security-Policy')) c.res.headers.set('Content-Security-Policy', CSP);
     c.res.headers.set('X-Content-Type-Options', 'nosniff');
     c.res.headers.set('Referrer-Policy', 'no-referrer');
-    if (c.req.path.startsWith('/api/') || c.req.path === '/api')
+    if ((c.req.path.startsWith('/api/') || c.req.path === '/api') && !c.res.headers.has('Cache-Control'))
       c.res.headers.set('Cache-Control', 'no-store');
   });
 
@@ -287,7 +394,9 @@ export function createBoardApp(ctx: BoardContext): BoardApp {
       const t = checkTransition(row.order.status, body.status);
       if (!t.ok) throw new TransitionError(t.message);
     }
-    return c.json(await ctx.store.patchOrder(id, body, by));
+    const updated = await ctx.store.patchOrder(id, body, by);
+    sse.emit('orders');
+    return c.json(updated);
   });
   app.post('/api/orders/:id/allow-once', async (c) => {
     const id = c.req.param('id');
@@ -295,17 +404,23 @@ export function createBoardApp(ctx: BoardContext): BoardApp {
     const row = await rowOr404(id);
     if (!ENFORCED.has(row.effective))
       throw new TransitionError(`Allow once needs an enforced order; ${id} is ${row.effective}`);
-    return c.json(await ctx.store.allowOnce(id, ttl, by));
+    const grant = await ctx.store.allowOnce(id, ttl, by);
+    sse.emit('orders');
+    return c.json(grant);
   });
   // N5: a human confirms a suspect grant. Mutating, so the Origin and X-DNR-CSRF checks apply.
   app.post('/api/orders/:id/grants/confirm', async (c) => {
     const { session_key } = parse(ConfirmGrantSchema, await readJson(c));
     if (!ctx.store.confirmGrant) throw new NotFoundError('This store cannot confirm grants');
-    return c.json(await ctx.store.confirmGrant(c.req.param('id'), session_key, by));
+    const grant = await ctx.store.confirmGrant(c.req.param('id'), session_key, by);
+    sse.emit('orders');
+    return c.json(grant);
   });
-  app.post('/api/orders/:id/reapprove', async (c) =>
-    c.json(await ctx.store.reapprove(c.req.param('id'), by)),
-  );
+  app.post('/api/orders/:id/reapprove', async (c) => {
+    const updated = await ctx.store.reapprove(c.req.param('id'), by);
+    sse.emit('orders');
+    return c.json(updated);
+  });
   app.get('/api/orders/:id/diff', async (c) => c.json(await ctx.store.diff(c.req.param('id'))));
   // Error banners (§10): the tamper flag and the hook's fail-open events, newest first.
   app.get('/api/status', async (c) => {
@@ -326,6 +441,58 @@ export function createBoardApp(ctx: BoardContext): BoardApp {
   app.get('/api/events', async (c) => {
     const order = c.req.query('order');
     return c.json({ events: await ctx.store.listEvents(order ? { order } : {}) });
+  });
+  app.get('/api/stream', (c) => {
+    const signal = c.req.raw.signal;
+    let teardown = () => {};
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        let closed = false;
+        let unsub = () => {};
+        const close = () => {
+          if (closed) return;
+          closed = true;
+          unsub();
+          signal.removeEventListener('abort', close);
+          try {
+            controller.close();
+          } catch {
+            // Stream controller already closed.
+          }
+        };
+        teardown = close;
+        if (signal.aborted) {
+          close();
+          return;
+        }
+        try {
+          controller.enqueue(SSE_CONNECTED);
+        } catch {
+          close();
+          return;
+        }
+        unsub = sse.subscribe((chunk) => {
+          if (closed) return;
+          try {
+            controller.enqueue(chunk);
+          } catch {
+            close();
+          }
+        });
+        signal.addEventListener('abort', close, { once: true });
+      },
+      cancel() {
+        teardown();
+      },
+    });
+    return new Response(stream, {
+      status: 200,
+      headers: {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        Connection: 'keep-alive',
+      },
+    });
   });
   app.all('/api/*', (c) => err(c, 404, 'not_found', 'No such route'));
 
@@ -414,5 +581,5 @@ export function createBoardApp(ctx: BoardContext): BoardApp {
     return c.json({ error: 'internal', message: 'Internal board error' }, 500);
   });
 
-  return { app, auth };
+  return { app, auth, emit: sse.emit, close: sse.close };
 }

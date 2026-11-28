@@ -2,13 +2,43 @@
 
 > **"Your repository remembers why. Your agent doesn't."**
 
+![DNR (Do Not Resurrect) Playground and Graveyard preview](apps/playground/public/og.png)
+
 DNR turns a repo's reverts into do-not-resurrect orders. Each order is generated from git and the original ticket, approved by a maintainer, and kept in a graveyard you can browse.
 
-When a Kiro agent's write would bring a reverted change back, a PreToolUse hook stops it before the file changes. It shows the reason and links to the original commit, the revert, and the ticket. Re-landing a fixed version takes one approval. The known gaps are listed in the [threat model](docs/threat-model.md).
+When a Kiro agent's write would bring a reverted change back, a `PreToolUse` hook stops it before the file changes. It shows the reason and links to the original commit, the revert, and the ticket. Re-landing a fixed version takes one approval. The known gaps are listed in the [threat model](docs/threat-model.md).
 
-**Status: hook path built; trial not run.** The PreToolUse hook, CLI, order store and MCP server are built. They block the real Django re-application end to end: re-applying the change reverted in `43933a1dca` exits 2 with edit 1.00 in `Query.clear_ordering` (see below). The pre-registered trial has not run yet, and its pre-registration is in progress, so no trial result is claimed here. The hosted Playground is live at https://nihalnihalani.github.io/dnr/.
+**Status: hook path, live SSE board, multi-repo census & v2 Playground built; pre-registered trial not run yet.** The `PreToolUse` hook, CLI, order store, MCP server, and local board (`GET /api/stream` SSE) are built and block the real Django `43933a1dca` re-application end to end (`exit 2`, `edit 1.00` in `Query.clear_ordering`). Across **58 real orders and 2,138 post-revert commits** in Django, Vite, and CPython W0, DNR recorded **11 raw false blocks (0.51%)** and caught **4 ticket-matched re-lands** (see census below). The pre-registered Kiro agent trial has not run yet, so no trial re-application rate is claimed here. Try the live browser Playground (no login, dark + daylight themes, bidirectional AST token highlighting) at https://nihalnihalani.github.io/dnr/.
 
-Built for Kiroween 2026 (Frankenstein category) with Kiro: specs, hooks, steering, custom agents, MCP and a power. See [how Kiro built it](docs/kiro-usage.md).
+Built for Kiroween 2026 (Frankenstein category) with Kiro: specs, hooks, steering, custom agents, MCP, Kiro Crew (`dnr-crew`), and a power. See [how Kiro built it](docs/kiro-usage.md).
+
+## Why DNR
+
+Empirical software-engineering research explains why coding agents keep resurrecting reverted code—and why prompts and post-hoc reviews miss it:
+
+- **Agent reverts are real and architectural:** [Oukhay et al. (MSR 2026)](https://dl.acm.org/doi/10.1145/3793302.3793587) studied 33,580 AI-agent PRs (86,315 commits) and found reverts in up to **7.6%** of PRs (2.66% overall), driven mainly by unintended side effects (22.33%) and overengineering (22.13%).
+- **Prose rules collapse in multi-turn coding:** [MTAC-IFBench (arXiv:2609.14992)](https://arxiv.org/abs/2609.14992) shows full-task constraint compliance drops to **0% after 6 turns**, and [DriftBench (arXiv:2604.28031)](https://arxiv.org/abs/2604.28031) shows models violate rules they verbatim recall up to **99%** of the time while LLM judges miss **79%** of violations.
+- **Deterministic, history-anchored gating works in milliseconds:** Following [AgentSpec (ICSE 2026)](https://dl.acm.org/doi/10.1145/3744916.3764546), [ReDef (FSE/PACMSE 2026)](https://doi.org/10.1145/3808179) (92% revert-commit defect-oracle precision; neural diff models are polarity-blind), [MVP (USENIX Security 2020)](https://www.usenix.org/conference/usenixsecurity20/presentation/xiao), [FVF (ICSE 2025)](https://dl.acm.org/doi/10.1109/ICSE55347.2025.00110), and [Golubev et al. (SANER 2021)](https://ieeexplore.ieee.org/document/9426013/), DNR extracts directional `(A, R)` tree-sitter token diffs directly from `git revert` history and enforces them deterministically before a file is written.
+
+| Approach | When it runs | Source of truth | Deterministic? | Why it complements or falls short |
+|---|---|---|---|---|
+| **DNR** | Pre-write (`PreToolUse` hook) + PR (`dnr-crew`) | Real `git revert` commits + original tickets | Yes (tree-sitter AST tokens, ms) | Automatically turns reverted commits into human-approved write gates with commit/ticket provenance |
+| **Semgrep** | Static scan / CI | Hand-authored pattern rules | Yes | Requires writing & maintaining custom rules per incident; does not mine git revert history |
+| **CodeRabbit / LLM review** | Post-hoc on PR | Probabilistic LLM prompt | No | Runs after code is written and pushed; neural diff reviewers suffer polarity blindness and high FPR |
+| **`.cursorrules` / `CLAUDE.md`** | Context prompt | Hand-written prose | No | Decays after ~6 turns in multi-turn coding sessions; agents recall rules yet still violate them |
+
+### Real multi-repo false-alarm census (threshold `0.60`)
+
+Run with `dnr trial falsealarm` over real post-revert commit histories (exact JSON reports committed in `reports/`):
+
+| Repository | Report | Orders | Later commits touching covered unit (`N`) | Raw CLI false blocks (`F`) | Raw `F / N` | Ticket-matched re-lands (`RL`) | Warn-tier (`warn_blocks`) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| **Django** (Python) | [reports/false-alarms.json](reports/false-alarms.json) | 2 | 11 | 0 | 0.00% | 0 | 11 |
+| **Vite** (TypeScript) | [reports/false-alarms.vite.json](reports/false-alarms.vite.json) | 39 | 2,046 | 6 | 0.29% | 2 | 1,176 |
+| **CPython W0** (Python, 2023–2025) | [reports/false-alarms.cpython.json](reports/false-alarms.cpython.json) | 17 | 81 | 5\* | 6.17%\* | 2 | 28 |
+| **Combined (3 repos)** | — | **58** | **2,138** | **11** | **0.51%** | **4** | **1,215** |
+
+*\*CPython transparency note: all 5 raw `F` hits scored `edit = 1.00` and are genuine re-land commits (e.g. `gh-127586 ... (try 2)`, `gh-113538 ... (redo)`) conservatively classified into `F` because `falsealarm.ts` matches `#`/`ticket/`/`issues/` rather than CPython’s `gh-` prefix.*
 
 ## Quick start
 
@@ -60,6 +90,7 @@ Details and expected output for each step: [docs/testing.md](docs/testing.md).
 - [Testing](docs/testing.md): the five ways to try it
 - [Spikes](docs/spikes.md): the Kiro runtime questions answered before building
 - [How Kiro built it](docs/kiro-usage.md): the Devpost write-up
+- [Devpost submission](docs/submission/devpost.md) and [pitch & beat sheet](docs/submission/pitch.md)
 - Specs: [dnr-check](.kiro/specs/dnr-check/requirements.md) and [trial-harness](.kiro/specs/trial-harness/requirements.md)
 
 ## Repository layout
@@ -67,12 +98,12 @@ Details and expected output for each step: [docs/testing.md](docs/testing.md).
 ```
 .kiro/       specs, steering, hooks, agents, prompts, MCP settings
 packages/    schemas, grammar, core, git, store, hook, cli, mcp, ui, trial, testkit
-apps/        playground (hosted, static) and board (local, 127.0.0.1)
+apps/        playground (hosted, static) and board (local, 127.0.0.1 + SSE)
 powers/dnr/  the Kiro power
 trial/       trial agent configs
 fixtures/    pinned inputs, recorded hook events, demo orders
-reports/     trial outputs, gate, perf, decision
-docs/        architecture, threat model, testing, spikes, write-up
+reports/     multi-repo false-alarm census, trial outputs, gate, perf, decision
+docs/        architecture, threat model, testing, spikes, write-up, submission
 ```
 
 ## Development

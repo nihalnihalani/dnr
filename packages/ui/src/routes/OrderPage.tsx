@@ -1,5 +1,5 @@
 import type { EventRecord, Grant, Order } from '@dnr/schemas';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useConfig } from '../app/context';
 import { Link, useRouter } from '../app/router';
 import {
@@ -159,8 +159,27 @@ export function OrderPage({ id }: { id: string }) {
   const board = cfg.mode === 'playground' ? r.search.get('board') : null;
   const [probe, setProbe] = useState<Probe>(board ? { state: 'probing' } : { state: 'idle' });
   const [msg, setMsg] = useState('');
+  const [staleOrderId, setStaleOrderId] = useState<string | null>(null);
+  const selfActionAtRef = useRef(0);
   const q = useAsync(() => cfg.adapter.getOrder(id), [id]);
   const ev = useAsync(() => cfg.adapter.events(id).catch(() => [] as EventRecord[]), [id]);
+  const reloadRef = useRef({ order: q.reload, events: ev.reload });
+  reloadRef.current = { order: q.reload, events: ev.reload };
+  const hasOrder = Boolean(q.data);
+  const staleNotice = staleOrderId === id;
+
+  useEffect(() => {
+    if (cfg.adapter.kind !== 'api' || !cfg.adapter.subscribe || !hasOrder) return;
+    return cfg.adapter.subscribe((kind) => {
+      if (kind === 'events') {
+        reloadRef.current.events();
+        return;
+      }
+      if (Date.now() - selfActionAtRef.current > 1000) {
+        setStaleOrderId(id);
+      }
+    });
+  }, [cfg.adapter, hasOrder, id]);
 
   useEffect(() => {
     if (!board) return;
@@ -231,6 +250,12 @@ export function OrderPage({ id }: { id: string }) {
                 </StatusBadge>
               )}
               <StatusBadge tone="neutral">Reason source: {q.data.order.reason_source}</StatusBadge>
+              {cfg.adapter.kind === 'api' && (
+                <span className="live-pill">
+                  <span className="live-dot" aria-hidden="true" />
+                  <span>Live</span>
+                </span>
+              )}
             </>
           ) : undefined
         }
@@ -300,7 +325,15 @@ export function OrderPage({ id }: { id: string }) {
           events={ev.data ?? []}
           readOnly={readOnly}
           msg={msg}
+          staleNotice={staleNotice}
+          onRefresh={() => {
+            setStaleOrderId(null);
+            q.reload();
+            ev.reload();
+          }}
           onChange={(m) => {
+            selfActionAtRef.current = Date.now();
+            setStaleOrderId(null);
             setMsg(m);
             q.reload();
             ev.reload();
@@ -316,12 +349,16 @@ function OrderBody({
   events,
   readOnly,
   msg,
+  staleNotice,
+  onRefresh,
   onChange,
 }: {
   detail: OrderDetail;
   events: EventRecord[];
   readOnly: boolean;
   msg: string;
+  staleNotice: boolean;
+  onRefresh: () => void;
   onChange: (m: string) => void;
 }) {
   const cfg = useConfig();
@@ -362,6 +399,15 @@ function OrderBody({
                 className="section-head--flush"
               />
               <StateActions row={detail} adapter={cfg.adapter} onChange={onChange} />
+              {staleNotice && (
+                <div className="cmd-well row-between" role="status" aria-live="polite">
+                  <span className="muted-note">Updated in another session.</span>
+                  <button type="button" className="btn btn-sm" onClick={onRefresh}>
+                    <Icon name="refresh" size={14} />
+                    <span>Refresh</span>
+                  </button>
+                </div>
+              )}
             </section>
           ) : (
             <Banner kind="info" title="Read-only preview">

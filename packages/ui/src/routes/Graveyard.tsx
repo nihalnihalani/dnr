@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useConfig } from '../app/context';
 import { Link } from '../app/router';
 import {
@@ -18,7 +18,7 @@ import {
 import { Headstone, orderName } from '../components/Headstone';
 import { StateActions } from '../components/StateActions';
 import { DRIFT_INFO, graveyardSummary, STATE_INFO, stateLabel } from '../model/states';
-import type { EffectiveStatus, OrderRow } from '../model/types';
+import type { BoardUpdateKind, EffectiveStatus, OrderRow } from '../model/types';
 import './showcase.css';
 
 type FilterKey = 'all' | EffectiveStatus | 'drift';
@@ -81,15 +81,75 @@ function primaryFile(row: OrderRow): string {
   return files.length > 1 ? `${files[0]} +${files.length - 1}` : (files[0] as string);
 }
 
+function rowSignature(row: OrderRow): string {
+  return `${row.effective}|${row.drift ? '1' : '0'}|${row.order.updated_at}|${row.violation?.commit ?? ''}`;
+}
+
 export function Graveyard() {
   useTitle('Graveyard');
   const cfg = useConfig();
   const initial = readInitialQuery();
   const [msg, setMsg] = useState('');
+  const [liveMsg, setLiveMsg] = useState('');
+  const [highlighted, setHighlighted] = useState<ReadonlySet<string>>(() => new Set());
   const [filter, setFilterState] = useState<FilterKey>(initial.filter);
   const [view, setViewState] = useState<ViewMode>(initial.view);
   const [paused, setPaused] = useState(false);
   const q = useAsync(() => cfg.adapter.listOrders(), []);
+
+  const reloadRef = useRef(q.reload);
+  reloadRef.current = q.reload;
+  const pendingLiveRef = useRef<BoardUpdateKind | null>(null);
+  const prevSnapshotRef = useRef<Map<string, string> | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+
+  const readyForLive = Boolean(q.data) && q.error === undefined;
+
+  useEffect(() => {
+    if (!readyForLive || !cfg.adapter.subscribe) return;
+    return cfg.adapter.subscribe((kind) => {
+      pendingLiveRef.current = kind;
+      reloadRef.current();
+    });
+  }, [cfg.adapter, readyForLive]);
+
+  useEffect(() => {
+    return () => {
+      if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!q.data) return;
+    const nextSnapshot = new Map<string, string>();
+    for (const row of q.data) nextSnapshot.set(row.order.id, rowSignature(row));
+
+    const prev = prevSnapshotRef.current;
+    const liveKind = pendingLiveRef.current;
+    prevSnapshotRef.current = nextSnapshot;
+
+    if (!prev || !liveKind) return;
+    pendingLiveRef.current = null;
+
+    const changed = q.data.filter((row) => prev.get(row.order.id) !== nextSnapshot.get(row.order.id));
+    if (changed.length > 0) {
+      setHighlighted(new Set(changed.map((row) => row.order.id)));
+      if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = window.setTimeout(() => {
+        setHighlighted(new Set());
+        highlightTimerRef.current = null;
+      }, 2200);
+
+      const violated = changed.find((row) => row.effective === 'violated');
+      if (violated) {
+        setLiveMsg(`Live update: order ${violated.order.id} violated by an agent write.`);
+      } else {
+        setLiveMsg(`Live update: ${pluralize(changed.length, 'order')} refreshed from the local board.`);
+      }
+    } else if (liveKind === 'events') {
+      setLiveMsg('Live update: hook event recorded on the local board.');
+    }
+  }, [q.data]);
 
   const setFilter = (next: FilterKey) => {
     setFilterState(next);
@@ -102,6 +162,7 @@ export function Graveyard() {
   };
 
   const onChange = (m: string) => {
+    pendingLiveRef.current = null;
     setMsg(m);
     q.reload();
   };
@@ -143,6 +204,9 @@ export function Graveyard() {
       <p className="sr-only" aria-live="polite" role="status">
         {msg}
       </p>
+      <p className="sr-only" aria-live="polite">
+        {liveMsg}
+      </p>
       {msg && (
         <div className="yard-feedback" aria-hidden="true">
           <Icon name="check" size={14} />
@@ -174,6 +238,8 @@ export function Graveyard() {
           filter={filter}
           view={view}
           paused={paused}
+          isLive={cfg.adapter.kind === 'api'}
+          highlighted={highlighted}
           onFilterChange={setFilter}
           onViewChange={setView}
           onTogglePaused={() => setPaused((p) => !p)}
@@ -190,6 +256,8 @@ function Yard({
   filter,
   view,
   paused,
+  isLive,
+  highlighted,
   onFilterChange,
   onViewChange,
   onTogglePaused,
@@ -200,6 +268,8 @@ function Yard({
   filter: FilterKey;
   view: ViewMode;
   paused: boolean;
+  isLive: boolean;
+  highlighted: ReadonlySet<string>;
   onFilterChange: (next: FilterKey) => void;
   onViewChange: (next: ViewMode) => void;
   onTogglePaused: () => void;
@@ -307,6 +377,12 @@ function Yard({
           </fieldset>
 
           <div className="yard-controls">
+            {isLive && (
+              <span className="live-pill" data-testid="yard-live">
+                <span className="live-dot" aria-hidden="true" />
+                <span>Live</span>
+              </span>
+            )}
             <div className="yard-summary-meta">
               <span>{pluralize(rows.length, 'order')}</span>
               <span aria-hidden="true">/</span>
@@ -402,7 +478,10 @@ function Yard({
                 </thead>
                 <tbody>
                   {sortedRows.map((row) => (
-                    <tr key={row.order.id}>
+                    <tr
+                      key={row.order.id}
+                      className={highlighted.has(row.order.id) ? 'yard-row--updated' : undefined}
+                    >
                       <td>
                         <div className="yard-table-order">
                           <Link className="yard-table-name" to={`/orders/${row.order.id}`}>
@@ -476,7 +555,10 @@ function Yard({
               ) : (
                 <ul className="plots">
                   {visibleRows.map((row) => (
-                    <li className="plot" key={row.order.id}>
+                    <li
+                      className={highlighted.has(row.order.id) ? 'plot plot--updated' : 'plot'}
+                      key={row.order.id}
+                    >
                       <Headstone row={row} />
                       <div className="stone-plinth" aria-hidden="true" />
                       <div className="mound" aria-hidden="true" />

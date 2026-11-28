@@ -4,6 +4,7 @@ import {
   AdapterError,
   type ApiErrorBody,
   type BoardStatus,
+  type BoardUpdateKind,
   type DataAdapter,
   type OrderDetail,
   type OrderDiff,
@@ -75,5 +76,22 @@ export class ApiAdapter implements DataAdapter {
   async events(orderId?: string): Promise<EventRecord[]> {
     const q = orderId ? `?order=${encodeURIComponent(orderId)}` : '';
     return (await this.req<{ events: EventRecord[] }>('GET', `/events${q}`)).events;
+  }
+  subscribe(onUpdate: (kind: BoardUpdateKind) => void): () => void {
+    if (typeof EventSource === 'undefined') return () => {};
+    const es = new EventSource(`${this.base}/api/stream`);
+    const onEvent = (ev: MessageEvent) => {
+      try {
+        const parsed = JSON.parse(String(ev.data)) as { kind?: unknown };
+        if (parsed.kind === 'orders' || parsed.kind === 'events') onUpdate(parsed.kind);
+      } catch {
+        // Ignore malformed SSE payloads.
+      }
+    };
+    es.addEventListener('update', onEvent as EventListener);
+    return () => {
+      es.removeEventListener('update', onEvent as EventListener);
+      es.close();
+    };
   }
 }

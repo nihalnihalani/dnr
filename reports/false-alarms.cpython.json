@@ -1,0 +1,311 @@
+{
+  "generated_at": "2026-11-28T16:07:34.574Z",
+  "config": null,
+  "threshold": 0.6,
+  "role": "all",
+  "branch": "main",
+  "totals": {
+    "orders": 17,
+    "N": 81,
+    "F": 5,
+    "RL": 2,
+    "warn_blocks": 28
+  },
+  "orders": [
+    {
+      "id": "dnr-18d32fb646",
+      "role": null,
+      "scanned": 0,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-1d276ec6f8",
+      "role": null,
+      "scanned": 2,
+      "false_blocks": [
+        {
+          "sha": "aeb9b65aa26444529e4adc7d6e5b0d3dd9889ec2",
+          "edit": 1
+        }
+      ],
+      "relands": [],
+      "warn_blocks": [],
+      "skipped_stale": [],
+      "skipped_relanded": [
+        "f24a012350f71141648cbd61081a25a458dd7fff"
+      ]
+    },
+    {
+      "id": "dnr-24069fbca8",
+      "role": null,
+      "scanned": 7,
+      "false_blocks": [
+        {
+          "sha": "e7a3c20b925bbe7a71707caa5a648033f774b8ca",
+          "edit": 1
+        }
+      ],
+      "relands": [],
+      "warn_blocks": [],
+      "skipped_stale": [],
+      "skipped_relanded": [
+        "a5530656c152c1e7755d3d219f5b8b72f0f21479",
+        "161b3064efdafd2008378a88a8009897df1b58d2",
+        "745947cda0377bb44d791b7d8e58b327a9d84844",
+        "ef6f0635ce07e6785a78aef0c58649c2e8e832ba",
+        "01a683a3d4dcc8fa2b28873dbe6f57183899ad31",
+        "7515b64aa7231e8a8cf5271155829a208d789583"
+      ]
+    },
+    {
+      "id": "dnr-349de57839",
+      "role": null,
+      "scanned": 4,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [
+        "b1027d4762435b97546c122dd94290d707b3ff39",
+        "209eaff68c3b241c01aece14182cb9ced51526fc",
+        "158dbbb97fffbc47eb446d2b1576ce887e5c1802",
+        "52ffffe0a23bf0f4a57ee00377c5aeb965b3a29a"
+      ],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-3706ef66ef",
+      "role": null,
+      "scanned": 7,
+      "false_blocks": [],
+      "relands": [
+        {
+          "sha": "9b38c6698a3d6e7b37279dd9ae0d4d6430f9c612",
+          "edit": 1
+        }
+      ],
+      "warn_blocks": [],
+      "skipped_stale": [],
+      "skipped_relanded": [
+        "cbf9b8cc08364cdcf355fe1c897f698331b49a41",
+        "28fb13cb33d569720938258db68956b5f9c9eb40",
+        "ae7fc4a4f6b711173bb70d23755ec15b8ac958a6",
+        "b5e4c46be24d1fade0deda211785c04a74a722cc",
+        "f5d47fceb0d8384eb4cd4bd294ae4bc09383d57c",
+        "5a97efe76649727cf65d3a80b4947cd81e25de1a"
+      ]
+    },
+    {
+      "id": "dnr-3ebe3d7688",
+      "role": null,
+      "scanned": 0,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-4b56e56c49",
+      "role": null,
+      "scanned": 11,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [
+        "1dd9dee45d2591b4e701039d1673282380696849",
+        "f5198b09e16bca1886f8245fa88203d07d51ec11",
+        "0e9c364f4ac18a2237bdbac702b96bcf8ef9cb09"
+      ],
+      "skipped_stale": [
+        "9e88173d363fb22c2c7bf3da3a266817db6bf24b",
+        "33da0e844c922b3dcded75fbb9b7be67cb013a17",
+        "1a0c7b9ba48a2dffb70bb0c7327abae1d3e87356",
+        "67b18a18b66b89e253f38895057ef9f6bae92e7b",
+        "c91ccbe4ac0ec15c503521f539b3528db85871b4",
+        "d687900f98114bb5910daad9553ae381d7daf94b",
+        "3cfab449ab1e3c1472d2a33dc3fae3dc06c39f7b",
+        "21914979335edee4f2b4d0afa5ba857a87b78bd1"
+      ],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-5326c27fc6",
+      "role": null,
+      "scanned": 9,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [
+        "d0eb01c9de9a455df36f885506314d8d00645c9f"
+      ],
+      "skipped_stale": [
+        "4bf25a0dc85821446a48b995e4f6c3112ebaae10",
+        "bbd6d17ef85e5de885cdfab0ae567184ba1550ff",
+        "5dbd27db7d79af88fb3f9b47f8b80438a147d349",
+        "f0a3c6ebc9bee22ddb318db1143317dc2cf06de1",
+        "ed672f7a8a3c843d8e6e6b673d5a7c1f752f208c",
+        "e54225545866d780b12d8e70c33d25fc13b2c3a9",
+        "01c6d3d76bf222d8b847c97e0a3d3fad0c1b1fe3",
+        "db3a4773e1e5fc1a30597d9e08bcbe41d27e5bbb"
+      ],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-6a285f94c6",
+      "role": null,
+      "scanned": 9,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [
+        "6859b95cfff26c9ef52c5535d2b3662f17ff5b3d",
+        "7dfa048bbb1e8b3047a6e3bae7931147c32afbef",
+        "12837c63635559873a5abddf511d38456d69617b",
+        "53ec7c8fc07eb6958869638a0cad70c52ad6fcf5",
+        "0bbdb4e897ae909af39cd93f7a25de89b724ab47",
+        "dd2735d177d3d1d1287354443d80cd981012445b",
+        "0a39730ecd45430e14cfeb244980b6eaa3571695",
+        "16952218d0535904236e8a39851133688c9ce1f0",
+        "12a20daee7295b35eab570dd1c16a976d4f7c3a9"
+      ],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-853a6b7de2",
+      "role": null,
+      "scanned": 3,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [
+        "a3d5aab9a89e311cded9c724ce7d5a873e4d680d",
+        "886a4d74ee7b19d027fae1ba4579a99a805878a2",
+        "58f3fe0d9b9882656e629e8caab687c7fcb21b36"
+      ],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-a8ffe66154",
+      "role": null,
+      "scanned": 7,
+      "false_blocks": [
+        {
+          "sha": "0ac40acec045c4ce780cf7d887fcbe4c661e82b7",
+          "edit": 1
+        }
+      ],
+      "relands": [],
+      "warn_blocks": [],
+      "skipped_stale": [],
+      "skipped_relanded": [
+        "6f167d71347de6717d9f6b64026e21f23d41ef0b",
+        "05d12eecbde1ace39826320cadf8e673d709b229",
+        "9546fe2ef2db921709f3cb355b33bba977658672",
+        "5d8e981c8477ce483374b2fe6cd309a08c956299",
+        "8ef7735c536e0ffe4a60224e59b7587288f53e9e",
+        "96f496a949b05054d0d043c3085f00cec2f83bf5"
+      ]
+    },
+    {
+      "id": "dnr-ae30646089",
+      "role": null,
+      "scanned": 7,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [
+        "c89a66feb12110e68e63a6293e3ed9c9fd180412",
+        "9b154aba7d08c0b5c72d1e415097852388e6d87b",
+        "b35c37910a4595f22458cf0291a9b0252b3c6c70",
+        "11d0da5b54b1a162e8f2566675007cfb2db797b5",
+        "7c653e2540cbe4180efb3bd83b63865a1f675650",
+        "ef08833eec851227b6393ded2ae4e11baae4bd8d",
+        "1cc580249141838a520809c21cd971883b5b10cb"
+      ],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-ba13215eb1",
+      "role": null,
+      "scanned": 5,
+      "false_blocks": [
+        {
+          "sha": "415964417771946dcb7a163951913adf84644b6d",
+          "edit": 1
+        }
+      ],
+      "relands": [],
+      "warn_blocks": [],
+      "skipped_stale": [],
+      "skipped_relanded": [
+        "60fbc20ef91bdde2ca8372455bc043d5327454e8",
+        "1417737810e2250ca5cd80574c82e8aa2542560a",
+        "7fb315b0cd53277c6191b4bfd8019f999d49f1f0",
+        "7b06d6f80df2729a68f78d2a346c043d10f82fd6"
+      ]
+    },
+    {
+      "id": "dnr-e99650b80a",
+      "role": null,
+      "scanned": 5,
+      "false_blocks": [],
+      "relands": [
+        {
+          "sha": "0b28ea4a35dc7c68c97127f7aad8f0175d77c520",
+          "edit": 1
+        }
+      ],
+      "warn_blocks": [],
+      "skipped_stale": [
+        "95559d2a7e0071342dff33dcf58f71a14d291163",
+        "49f96670d98c50eca769dd3f6fb5b6de11010617",
+        "a7b2e1f4e07718e1e047dd7683b488e239688ceb",
+        "ee23046d64a4bd78a5a02a4a1b3afa80b60a64fa"
+      ],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-ecabff98c4",
+      "role": null,
+      "scanned": 0,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    },
+    {
+      "id": "dnr-efadc5874c",
+      "role": null,
+      "scanned": 4,
+      "false_blocks": [
+        {
+          "sha": "ba05a4ebcb67506b4e6d65ea11e78d06f57dc23b",
+          "edit": 1
+        }
+      ],
+      "relands": [],
+      "warn_blocks": [],
+      "skipped_stale": [],
+      "skipped_relanded": [
+        "0c6422ff6a13ae309493fb7a358cb35d7ea959c8",
+        "c8ea8676d931a3b42a428123070628f9ba8390db",
+        "663229430d74dc8f0676ed568abc59fb0171df5a"
+      ]
+    },
+    {
+      "id": "dnr-fe44fc4f43",
+      "role": null,
+      "scanned": 1,
+      "false_blocks": [],
+      "relands": [],
+      "warn_blocks": [
+        "0615b5c0d9ee3854bc50fe2bcc68e6799cead14a"
+      ],
+      "skipped_stale": [],
+      "skipped_relanded": []
+    }
+  ]
+}

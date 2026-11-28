@@ -622,60 +622,6 @@ function PlayBody({
   return (
     <div className="play">
       <div className="play-main">
-        <section className="card order-card" aria-labelledby="order-h">
-          <div className="order-head">
-            <h2 id="order-h" className="order-id-heading">
-              <Icon name="git" size={16} />
-              <span>
-                Order <Link to={`/orders/${order.id}`}>{order.id}</Link>
-              </span>
-            </h2>
-            <StatusBadge tone={stateTone(effective)} icon={stateIcon(effective)} testId="play-state">
-              {status}
-            </StatusBadge>
-          </div>
-          <p className="reason">“{order.reason}”</p>
-          <div className="links">
-            {order.links.map((l) => (
-              <a key={l.url} href={l.url} className="order-ref-link">
-                <span>{l.rel}</span>
-                <Icon name="external" size={14} />
-              </a>
-            ))}
-            <span>
-              Source: {bundle.source.repo} ({bundle.source.license})
-            </span>
-          </div>
-          {order.units.map((u) => {
-            const h = hits.find((x) => x.file === u.file && x.qualname === u.qualname);
-            return (
-              <div className="unit" key={`${u.file}|${u.qualname}`}>
-                <div className="unit-head">
-                  <div className="row-tight">
-                    <code>{u.qualname}</code>
-                    <span className="muted-note url-wrap">in {u.file}</span>
-                  </div>
-                  <StatusBadge tone="neutral">{u.kind}</StatusBadge>
-                </div>
-                <TokenChips
-                  A={u.A}
-                  R={u.R}
-                  activeKey={activeToken}
-                  onSelect={(key) => selectMatchedToken(u.file, key)}
-                  {...(h ? { hitA: h.hitA, hitR: h.hitR } : {})}
-                />
-              </div>
-            );
-          })}
-        </section>
-
-        {effective === 'draft' && (
-          <Banner kind="warn" title="Draft: not enforced" testId="banner-draft">
-            This is the order as built from {bundle.source.repo}'s history. No maintainer has approved it, so
-            DNR allows every write. Approve it below, simulated in this browser only, to see it enforced.
-          </Banner>
-        )}
-
         <section className="card first-steps" aria-labelledby="steps-h" data-testid="first-steps">
           <div className="first-steps-head">
             <h2 id="steps-h">Try it</h2>
@@ -725,6 +671,60 @@ function PlayBody({
               </p>
             </li>
           </ol>
+        </section>
+
+        {effective === 'draft' && (
+          <Banner kind="warn" title="Draft: not enforced" testId="banner-draft">
+            This is the order as built from {bundle.source.repo}'s history. No maintainer has approved it, so
+            DNR allows every write. Approve it above, simulated in this browser only, to see it enforced.
+          </Banner>
+        )}
+
+        <section className="card order-card" aria-labelledby="order-h">
+          <div className="order-head">
+            <h2 id="order-h" className="order-id-heading">
+              <Icon name="git" size={16} />
+              <span>
+                Order <Link to={`/orders/${order.id}`}>{order.id}</Link>
+              </span>
+            </h2>
+            <StatusBadge tone={stateTone(effective)} icon={stateIcon(effective)} testId="play-state">
+              {status}
+            </StatusBadge>
+          </div>
+          <p className="reason">“{order.reason}”</p>
+          <div className="links">
+            {order.links.map((l) => (
+              <a key={l.url} href={l.url} className="order-ref-link">
+                <span>{l.rel}</span>
+                <Icon name="external" size={14} />
+              </a>
+            ))}
+            <span>
+              Source: {bundle.source.repo} ({bundle.source.license})
+            </span>
+          </div>
+          {order.units.map((u) => {
+            const h = hits.find((x) => x.file === u.file && x.qualname === u.qualname);
+            return (
+              <div className="unit" key={`${u.file}|${u.qualname}`}>
+                <div className="unit-head">
+                  <div className="row-tight">
+                    <code>{u.qualname}</code>
+                    <span className="muted-note url-wrap">in {u.file}</span>
+                  </div>
+                  <StatusBadge tone="neutral">{u.kind}</StatusBadge>
+                </div>
+                <TokenChips
+                  A={u.A}
+                  R={u.R}
+                  activeKey={activeToken}
+                  onSelect={(key) => selectMatchedToken(u.file, key)}
+                  {...(h ? { hitA: h.hitA, hitR: h.hitR } : {})}
+                />
+              </div>
+            );
+          })}
         </section>
 
         <section className="play-section" aria-labelledby="presets-h">

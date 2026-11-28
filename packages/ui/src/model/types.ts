@@ -69,6 +69,8 @@ export class AdapterError extends Error {
   }
 }
 
+export type BoardUpdateKind = 'orders' | 'events';
+
 /** One interface, two implementations: the local board API and localStorage (Playground). */
 export interface DataAdapter {
   readonly kind: 'api' | 'local';
@@ -85,6 +87,8 @@ export interface DataAdapter {
   confirmGrant(orderId: string, sessionKey: string | null): Promise<Grant>;
   /** Board only: tamper flag and fail-open events. The Playground has no hook state. */
   status?(): Promise<BoardStatus>;
+  /** Board only: live SSE stream (`/api/stream`) notifying when orders or events change. */
+  subscribe?(onUpdate: (kind: BoardUpdateKind) => void): () => void;
 }
 
 /** Grant origin with the N5 confirmation fields (optional until @dnr/schemas carries them). */

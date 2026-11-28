@@ -676,6 +676,41 @@ p:last-child {
   color: var(--status-allow);
 }
 
+.live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--status-allow-line);
+  background: var(--status-allow-bg);
+  color: var(--status-allow);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--status-allow);
+  flex-shrink: 0;
+  animation: live-pulse 2.2s var(--ease-in-out) infinite;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
 .header-tool-btn {
   border-color: var(--rule);
   background: var(--surface-1);
@@ -2562,7 +2597,8 @@ textarea.code {
   .mist,
   .flame,
   .cursor,
-  .skel {
+  .skel,
+  .live-dot {
     animation: none !important;
   }
 }

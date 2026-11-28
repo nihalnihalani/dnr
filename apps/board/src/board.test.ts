@@ -296,6 +296,7 @@ describe('board authorization', () => {
       ['GET', '/api/events'],
       ['GET', `/api/events?order=${id}`],
       ['GET', '/api/status'],
+      ['GET', '/api/stream'],
       ['GET', '/api/unknown'],
     ];
     const origin = `http://${board.launchHost}`;
@@ -750,6 +751,76 @@ describe('board API', () => {
 
     const e = await http(board.port, '/', { host: 'evil.com' });
     expect(e.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('SSE: /api/stream enforces cookie auth, streams text/event-stream, and emits updates on order mutations', async () => {
+    const { board, id } = await start();
+    const unauth = await http(board.port, '/api/stream', { host: board.launchHost });
+    expect(unauth.status).toBe(401);
+    expect(unauth.json()).toMatchObject({ error: 'unauthorized' });
+
+    const cookie = await login(board);
+    const received: string[] = [];
+    const req = request({
+      host: '127.0.0.1',
+      port: board.port,
+      path: '/api/stream',
+      method: 'GET',
+      headers: { host: board.launchHost, cookie },
+    });
+    try {
+      const streamReady = new Promise<{
+        status: number;
+        headers: Record<string, string | string[] | undefined>;
+      }>((resolve, reject) => {
+        req.on('response', (res) => {
+          res.setEncoding('utf8');
+          res.on('data', (chunk: string) => {
+            received.push(chunk);
+            if (received.join('').includes(': connected')) {
+              resolve({ status: res.statusCode ?? 0, headers: res.headers });
+            }
+          });
+          res.on('error', reject);
+        });
+        req.on('error', reject);
+        req.end();
+      });
+
+      const init = await streamReady;
+      expect(init.status).toBe(200);
+      expect(String(init.headers['content-type'])).toContain('text/event-stream');
+      expect(init.headers['cache-control']).toBe('no-cache');
+      expect(String(init.headers.connection).toLowerCase()).toBe('keep-alive');
+
+      const gotUpdate = new Promise<string>((resolve, reject) => {
+        const deadline = setTimeout(() => reject(new Error('Timed out waiting for SSE update')), 3000);
+        const poll = setInterval(() => {
+          const text = received.join('');
+          if (text.includes('event: update')) {
+            clearTimeout(deadline);
+            clearInterval(poll);
+            resolve(text);
+          }
+        }, 15);
+      });
+
+      const patched = await http(board.port, `/api/orders/${id}`, {
+        method: 'PATCH',
+        ...mutating(board, cookie),
+        body: '{"status":"approved"}',
+      });
+      expect(patched.status).toBe(200);
+
+      const streamText = await gotUpdate;
+      const match = /event: update\ndata: ([^\n]+)\n\n/.exec(streamText);
+      expect(match?.[1]).toBeDefined();
+      const payload = JSON.parse(match?.[1] ?? '{}') as { kind: string; ts: number };
+      expect(payload.kind).toBe('orders');
+      expect(typeof payload.ts).toBe('number');
+    } finally {
+      req.destroy();
+    }
   });
 });
 
