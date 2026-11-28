@@ -7,6 +7,9 @@ import { packCase } from './scripts/pack';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+const escHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 /**
  * Copy the real reports/trial.json into the build when it exists. Without it, /trial shows its empty
  * state; no sample ships.
@@ -44,11 +47,69 @@ function packCases(): Plugin {
 }
 
 /**
- * One HTML file per /play case (dist/play/<id>/index.html) that preloads what that page needs
- * first: its case JSON and the /play route chunks. Without it the browser only learns about them
- * after the entry script has run, which put them late on the critical path (Lighthouse LCP on a
- * mobile CPU). Static hosts serve these files for the deep link directly (GitHub Pages; vite
- * preview), and they are the same app as index.html otherwise.
+ * Inline the single combined stylesheet (`cssCodeSplit: false`) into index.html and scrub any
+ * leftover CSS references from Vite's chunk preload tables so lazy routes never re-download CSS.
+ * Saves render-blocking round trips on slow mobile links; the CSP allows inline styles already.
+ */
+function inlineCss(): Plugin {
+  return {
+    name: 'dnr-inline-css',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_opts, bundle) {
+      const html = Object.values(bundle).find((a) => a.type === 'asset' && a.fileName === 'index.html');
+      if (html?.type !== 'asset') return;
+      let text = String(html.source);
+      const inlinedNames: string[] = [];
+      const extraStyles: string[] = [];
+      for (const a of Object.values(bundle)) {
+        if (a.type !== 'asset' || !a.fileName.endsWith('.css')) continue;
+        const css = String(a.source);
+        const re = new RegExp(
+          `<link rel="stylesheet"[^>]*href="[^"]*${a.fileName.replace(/[.]/g, '\\.')}"[^>]*>`,
+        );
+        if (re.test(text)) {
+          text = text.replace(re, () => `<style>${css}</style>`);
+        } else {
+          extraStyles.push(css);
+        }
+        inlinedNames.push(a.fileName);
+      }
+      if (extraStyles.length > 0) {
+        text = text.replace('</head>', `    <style>${extraStyles.join('\n')}</style>\n  </head>`);
+      }
+      html.source = text;
+
+      // Remove already-inlined CSS files from Vite's chunk metadata and emitted preload dep lists
+      // so the browser never fetches the stylesheet a second time when a lazy route mounts.
+      if (inlinedNames.length > 0) {
+        const inlinedSet = new Set(inlinedNames);
+        for (const item of Object.values(bundle)) {
+          if (item.type !== 'chunk') continue;
+          const meta = (item as { viteMetadata?: { importedCss?: Set<string> } }).viteMetadata;
+          if (meta?.importedCss) {
+            for (const name of inlinedNames) meta.importedCss.delete(name);
+          }
+          for (const name of inlinedSet) {
+            const quoted = JSON.stringify(name);
+            if (item.code.includes(quoted)) {
+              // Keep array length/indices intact by replacing with empty string? No: Vite's
+              // __vite__mapDeps filters by index, so only scrub entries via regex if safe, or
+              // when cssCodeSplit: false there are zero chunk CSS deps anyway.
+              item.code = item.code.replaceAll(quoted, '""');
+            }
+          }
+        }
+      }
+    },
+  };
+}
+
+/**
+ * One HTML file per /play case (dist/play/<id>/index.html) that:
+ * 1. Preloads the case JSON and /play route JS chunks before the entry script runs.
+ * 2. Stamps the case's static `<h1 id="page-title">` into the first-paint shell so mobile LCP
+ *    paints immediately without waiting for JS hydration or JSON fetches.
  */
 function playRoutePages(): Plugin {
   return {
@@ -75,49 +136,34 @@ function playRoutePages(): Plugin {
       walk(play.fileName);
       if (pack?.type === 'chunk') walk(pack.fileName);
       const index = JSON.parse(readFileSync(resolve(here, 'public/cases/index.json'), 'utf8')) as {
-        cases: Array<{ id: string }>;
+        cases: Array<{ id: string; title: string }>;
       };
       // The entry script's own URL tells us the base path this build uses.
-      const entry = String(html.source).match(/src="([^"]*)assets\/index-[^"]+\.js"/)?.[1] ?? '/';
-      for (const { id } of index.cases) {
+      const baseHtml = String(html.source);
+      const entry = baseHtml.match(/src="([^"]*)assets\/index-[^"]+\.js"/)?.[1] ?? '/';
+      for (const { id, title } of index.cases) {
         const links = [
           `<link rel="preload" href="${entry}cases/${id}.json" as="fetch" crossorigin />`,
           `<link rel="preload" href="${entry}cases/index.json" as="fetch" crossorigin />`,
           ...[...files].map((f) => `<link rel="modulepreload" crossorigin href="${entry}${f}" />`),
         ];
+        const staticMain =
+          `<main><header class="page-head page-head--compact"><div class="page-head-row">` +
+          `<div class="page-head-main"><h1 id="page-title" class="page-title--compact">${escHtml(title)}</h1>` +
+          `</div></div></header><p class="muted-note">Loading the case…</p></main>`;
+        const pageHtml = baseHtml
+          .replace('</head>', `    ${links.join('\n    ')}\n  </head>`)
+          .replace(
+            '<div id="root">',
+            `<div id="root" data-case-id="${escHtml(id)}" data-case-title="${escHtml(title)}">`,
+          )
+          .replace('<main><p class="lede">Loading the Playground…</p></main>', staticMain);
         this.emitFile({
           type: 'asset',
           fileName: `play/${id}/index.html`,
-          source: String(html.source).replace('</head>', `    ${links.join('\n    ')}\n  </head>`),
+          source: pageHtml,
         });
       }
-    },
-  };
-}
-
-/**
- * Inline the one stylesheet (about 5 KB gzipped) into index.html: on slow mobile links that saves
- * a render-blocking round trip before first paint. The CSP allows inline styles already.
- */
-function inlineCss(): Plugin {
-  return {
-    name: 'dnr-inline-css',
-    apply: 'build',
-    enforce: 'post',
-    generateBundle(_opts, bundle) {
-      const html = Object.values(bundle).find((a) => a.type === 'asset' && a.fileName === 'index.html');
-      if (html?.type !== 'asset') return;
-      let text = String(html.source);
-      for (const a of Object.values(bundle)) {
-        if (a.type !== 'asset' || !a.fileName.endsWith('.css')) continue;
-        const re = new RegExp(
-          `<link rel="stylesheet"[^>]*href="[^"]*${a.fileName.replace(/[.]/g, '\\.')}"[^>]*>`,
-        );
-        if (!re.test(text)) continue;
-        text = text.replace(re, () => `<style>${String(a.source)}</style>`);
-        // The file stays: Vite's preload helper still references it for lazy chunks.
-      }
-      html.source = text;
     },
   };
 }
@@ -289,6 +335,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    cssCodeSplit: false,
     assetsInlineLimit: 0,
     reportCompressedSize: true,
   },

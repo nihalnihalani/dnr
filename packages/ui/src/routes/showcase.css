@@ -1,0 +1,851 @@
+/* Route-scoped visual showcase enhancements for Home, Graveyard, and Headstone.
+ * Uses only semantic tokens — zero raw color literals outside :root / [data-mode="light"], zero purple hues. */
+
+:root {
+  --stone-bevel: oklch(16% 0.008 75 / 0.14);
+  --stone-bevel-outlined: oklch(80.5% 0.018 82 / 0.22);
+  --stone-divider: oklch(16% 0.008 75 / 0.22);
+  --stone-name-bg: oklch(16% 0.008 75 / 0.06);
+  --stone-faded-link: oklch(19% 0.065 154);
+  --stone-id-rule: oklch(16% 0.008 75 / 0.16);
+  --stone-crack: oklch(26% 0.014 75 / 0.62);
+  --stone-plinth-hi: oklch(68% 0.016 82);
+  --stone-plinth-lo: oklch(54% 0.014 82);
+  --stone-plinth-outlined: oklch(34% 0.016 238);
+  --mound-edge: oklch(32% 0.04 152 / 0.55);
+  --mound-disturbed-edge: oklch(42% 0.06 52 / 0.6);
+}
+
+[data-mode="light"] {
+  --stone-bevel: oklch(24% 0.012 75 / 0.18);
+  --stone-bevel-outlined: oklch(42% 0.016 82 / 0.32);
+  --stone-divider: oklch(24% 0.012 75 / 0.24);
+  --stone-name-bg: oklch(24% 0.012 75 / 0.08);
+  --stone-faded-link: oklch(22% 0.075 154);
+  --stone-id-rule: oklch(24% 0.012 75 / 0.22);
+  --stone-crack: oklch(30% 0.016 75 / 0.68);
+  --stone-plinth-hi: oklch(72% 0.016 82);
+  --stone-plinth-lo: oklch(58% 0.015 82);
+  --stone-plinth-outlined: oklch(76% 0.014 82);
+  --mound-edge: oklch(46% 0.05 152 / 0.45);
+  --mound-disturbed-edge: oklch(48% 0.07 52 / 0.55);
+}
+
+/* ---------- Home: Hero & Interactive Architectural Flow Schematic ---------- */
+
+.showcase-hero-copy {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  min-width: 0;
+}
+
+.showcase-hero-copy h1 {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.showcase-schematic {
+  margin: 0;
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  display: grid;
+  min-width: 0;
+}
+
+.showcase-schematic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--rule);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+}
+
+.showcase-schematic-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.schematic-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.schematic-tab {
+  position: relative;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-press) ease,
+    border-color var(--dur-press) ease,
+    color var(--dur-press) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.schematic-tab::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
+}
+
+.schematic-tab:active {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .schematic-tab:hover {
+    color: var(--ink);
+    border-color: var(--rule-hover);
+  }
+}
+
+.schematic-tab--block[aria-pressed="true"] {
+  background: var(--status-block-bg);
+  border-color: var(--status-block-line);
+  color: var(--status-block);
+}
+
+.schematic-tab--warn[aria-pressed="true"] {
+  background: var(--status-warn-bg);
+  border-color: var(--status-warn-line);
+  color: var(--status-warn);
+}
+
+.schematic-tab--allow[aria-pressed="true"] {
+  background: var(--status-allow-bg);
+  border-color: var(--status-allow-line);
+  color: var(--status-allow);
+}
+
+.showcase-schematic-canvas {
+  padding: var(--space-4);
+  background: var(--surface-code);
+}
+
+.showcase-schematic-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.schematic-branch rect,
+.schematic-branch text {
+  transition:
+    fill var(--dur-press) ease,
+    stroke var(--dur-press) ease;
+}
+
+.showcase-schematic-cap {
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--rule);
+  background: var(--surface-1);
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.schematic-outcome-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.schematic-outcome-detail {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.schematic-outcome-link {
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.schematic-honesty-note {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--ink-muted);
+}
+
+/* ---------- Home: Problem-First Comparison Band ---------- */
+
+.showcase-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.showcase-compare-col {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  padding: var(--space-5) var(--space-6) var(--space-5) 0;
+  min-width: 0;
+}
+
+.showcase-compare-col:last-child {
+  padding-left: var(--space-6);
+  padding-right: 0;
+  border-left: 1px solid var(--rule);
+}
+
+@media (max-width: 820px) {
+  .showcase-compare {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .showcase-compare-col,
+  .showcase-compare-col:last-child {
+    padding: var(--space-4) 0;
+    border-left: 0;
+  }
+  .showcase-compare-col:last-child {
+    border-top: 1px solid var(--rule);
+  }
+}
+
+.showcase-compare-col h3 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.showcase-compare-facts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+}
+
+.showcase-compare-facts li {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.showcase-compare-label {
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+/* ---------- Home: Editorial 4-Stage Pipeline Ledger ---------- */
+
+.showcase-section {
+  padding: var(--space-8) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.showcase-section:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.showcase-section .section-head {
+  margin-top: 0;
+  margin-bottom: var(--space-5);
+}
+
+.showcase-ledger {
+  list-style: none;
+  counter-reset: ledger-step;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-top: 1px solid var(--rule);
+}
+
+.showcase-ledger-item {
+  counter-increment: ledger-step;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-5) var(--space-4) var(--space-5) 0;
+  border-bottom: 1px solid var(--rule);
+  align-items: start;
+  min-width: 0;
+}
+
+.showcase-ledger-item::before {
+  content: counter(ledger-step, decimal-leading-zero);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  padding-top: var(--space-1);
+}
+
+.showcase-ledger-item:nth-child(even) {
+  padding-left: var(--space-6);
+  padding-right: 0;
+  border-left: 1px solid var(--rule);
+}
+
+@media (max-width: 780px) {
+  .showcase-ledger {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .showcase-ledger-item,
+  .showcase-ledger-item:nth-child(even) {
+    padding: var(--space-4) 0;
+    border-left: 0;
+  }
+}
+
+.showcase-ledger-body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.showcase-ledger-body h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.3;
+}
+
+.showcase-ledger-body p {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--ink-2);
+  line-height: 1.55;
+}
+
+/* ---------- Home: Asymmetric Lower Proof & Setup Switcher ---------- */
+
+.showcase-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: var(--space-8);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .showcase-split {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+.showcase-case-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+
+.showcase-case-item {
+  border-bottom: 1px solid var(--rule);
+}
+
+.showcase-case-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-2);
+  text-decoration: none;
+  color: var(--ink);
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--dur-ui) ease,
+    color var(--dur-ui) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .showcase-case-link:hover {
+    background: var(--surface-1);
+    color: var(--ink);
+  }
+  .showcase-case-link:hover .showcase-case-title {
+    color: var(--link-hover);
+  }
+}
+
+.showcase-case-main {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.showcase-case-title {
+  font-weight: 500;
+  color: var(--link);
+  overflow-wrap: break-word;
+  transition: color var(--dur-ui) ease;
+}
+
+.showcase-case-meta {
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.showcase-case-action {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Tabbed "Add DNR to your repo" code panel (strictly NOT .terminal) */
+.setup-panel {
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: grid;
+  min-width: 0;
+}
+
+.setup-tabs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--rule);
+}
+
+.setup-tab-group {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
+
+.setup-tab {
+  position: relative;
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-press) ease,
+    border-color var(--dur-press) ease,
+    color var(--dur-press) ease;
+}
+
+.setup-tab::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .setup-tab:hover {
+    color: var(--ink);
+    background: var(--surface-1);
+  }
+}
+
+.setup-tab[aria-pressed="true"] {
+  background: var(--surface-1);
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+.setup-code {
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--surface-code);
+  color: var(--ink-2);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.setup-note {
+  padding: var(--space-2) var(--space-4);
+  border-top: 1px solid var(--rule);
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  background: var(--surface-1);
+}
+
+/* ---------- Graveyard: Feedback Strip, Toolbar, View Switch & Table ---------- */
+
+.yard-feedback {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  margin: var(--space-3) 0;
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.yard-feedback .ui-icon {
+  color: var(--accent);
+}
+
+.filter-pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+  color: var(--ink-muted);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
+.filter-pill[aria-pressed="true"] .filter-pill-count {
+  background: var(--surface-1);
+  color: var(--accent);
+}
+
+.yard-controls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.yard-summary-meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.view-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  padding: var(--space-1);
+  gap: var(--space-1);
+}
+
+.view-toggle-btn {
+  position: relative;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 4px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.view-toggle-btn::before {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .view-toggle-btn:hover {
+    color: var(--ink);
+  }
+}
+
+.view-toggle-btn[aria-pressed="true"] {
+  background: var(--surface-2);
+  border-color: var(--rule-strong);
+  color: var(--ink);
+}
+
+/* Pause continuous (>5s) atmosphere animations on explicit user toggle */
+.yard.yard--paused .mist,
+.yard.yard--paused .flame {
+  animation-play-state: paused;
+}
+
+.legend-item-text {
+  color: var(--ink-2);
+}
+
+.legend-item-name {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Graveyard table view */
+.yard-table-shell {
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: transparent;
+  border: 0;
+  padding: var(--space-1) 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-height: 32px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sort-btn:hover {
+    color: var(--ink);
+  }
+}
+
+.sort-ind {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.yard-table-order {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.yard-table-name {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.yard-table-reason {
+  font-size: 0.8125rem;
+  color: var(--ink-muted);
+  max-width: 44ch;
+  overflow-wrap: break-word;
+}
+
+.yard-table-file {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Headstone: Tactile Limestone Craft ---------- */
+
+.stone {
+  isolation: isolate;
+}
+
+/* Chiseled inner bevel arch */
+.stone::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-2);
+  border-radius: 128px 128px 4px 4px;
+  border: 1px solid var(--stone-bevel);
+  pointer-events: none;
+}
+
+.stone.outlined::before {
+  border-color: var(--stone-bevel-outlined);
+}
+
+/* Replace stretched data-URI crack with crisp inline SVG crack overlay */
+.stone.cracked {
+  background: linear-gradient(168deg, var(--stone-hi), var(--stone) 48%, var(--stone-lo));
+}
+
+.stone-crack-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: var(--z-base);
+}
+
+.stone-rule {
+  width: 56px;
+  height: 1px;
+  margin: 0 auto;
+  background: var(--stone-divider);
+}
+
+.stone.outlined .stone-rule {
+  background: var(--rule-strong);
+}
+
+.stone .name {
+  padding: var(--space-1) var(--space-2);
+  border-radius: 4px;
+  background: var(--stone-name-bg);
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.stone.outlined .name {
+  background: var(--surface-2);
+  border: 1px solid var(--rule);
+}
+
+.stone.faded a {
+  color: var(--stone-faded-link);
+}
+
+.stone-scope {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.stone.outlined .stone-scope {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.stone-id {
+  margin-top: var(--space-1);
+  padding-top: var(--space-1);
+  border-top: 1px dashed var(--stone-id-rule);
+  opacity: 0.85;
+}
+
+.stone.outlined .stone-id {
+  border-top-color: var(--rule);
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+/* Subtle carved stone plinth seating the headstone into the mound */
+.stone-plinth {
+  width: 92%;
+  max-width: 248px;
+  height: var(--space-3);
+  border-radius: 4px 4px 2px 2px;
+  background: linear-gradient(180deg, var(--stone-plinth-hi), var(--stone-plinth-lo));
+  border: 1px solid var(--stone-border);
+  border-top: 0;
+  position: relative;
+  z-index: var(--z-base);
+}
+
+.plot:has(.stone.outlined) .stone-plinth {
+  background: var(--surface-2);
+  border: 1px dashed var(--stone-plinth-outlined);
+  border-top: 0;
+}
+
+.plot:has(.stone.faded) .stone-plinth {
+  opacity: 0.75;
+}
+
+/* Refined earthy mound base */
+.mound {
+  box-shadow: inset 0 2px 0 var(--mound-edge);
+}
+
+.plot:has(.stone.disturbed) .mound {
+  box-shadow: inset 0 2px 0 var(--mound-disturbed-edge);
+}
+
+/* Yard filter-empty fallback */
+.yard-filtered-empty {
+  position: relative;
+  z-index: var(--z-base);
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-4);
+  text-align: center;
+}
+
+.yard-filtered-empty p {
+  margin: 0;
+  color: var(--ink-2);
+}
+
+.empty-yard-actions {
+  display: flex;
+  justify-content: center;
+  margin-top: var(--space-3);
+}
+
+/* Keep yard status banners clear of the decorative moon in the upper-right sky */
+.yard-banner-slot {
+  position: relative;
+  z-index: var(--z-base);
+  margin-right: 84px;
+  margin-bottom: var(--space-5);
+}
+
+.yard-banner-slot > .banner {
+  margin-top: 0;
+}
+
+@media (max-width: 640px) {
+  .yard-banner-slot {
+    margin-right: 0;
+    margin-top: var(--space-8);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schematic-branch rect,
+  .schematic-branch text,
+  .schematic-tab,
+  .setup-tab,
+  .showcase-case-link,
+  .showcase-case-title {
+    transition: none;
+  }
+}

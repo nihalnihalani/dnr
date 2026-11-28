@@ -11,10 +11,12 @@ import {
   type DecideResult,
   decide,
   diffTokens,
+  type GrammarId,
   materialFromTexts,
   type OrderMaterial,
   type OrderScore,
   type ParserProvider,
+  tokenize,
   UnitCache,
 } from '@dnr/core';
 import type { CaseBundle, Decision, Order } from '@dnr/schemas';
@@ -82,6 +84,9 @@ export function newSession(bundle: CaseBundle, s: SimState): SimState {
   return { ...s, files: baselineFiles(bundle), warned: [], grants_used: [] };
 }
 
+/** Most recent loaded parser provider (used by `findTokenSpans` when called without an explicit provider). */
+let lastProvider: ParserProvider | null = null;
+
 export class CaseEngine {
   readonly cache: UnitCache;
   private mat: OrderMaterial | null = null;
@@ -89,6 +94,7 @@ export class CaseEngine {
     readonly provider: ParserProvider,
     readonly bundle: CaseBundle,
   ) {
+    lastProvider = provider;
     this.cache = new UnitCache(provider);
   }
 
@@ -222,6 +228,41 @@ export function decisionKey(r: WriteResult) {
     stderr: r.output.stderr,
     applied: r.applied,
   };
+}
+
+export interface TokenSpan {
+  from: number;
+  to: number;
+  /** 1-based line number in `text`. */
+  line: number;
+  key: string;
+}
+
+/**
+ * Locate exact UTF-16 spans for tokens in `text` whose keys belong to `keys`, using the already
+ * loaded tree-sitter grammar. Pure and safe: returns `[]` if no provider/grammar is ready.
+ */
+export async function findTokenSpans(
+  text: string,
+  grammar: GrammarId,
+  keys: ReadonlySet<string>,
+  provider?: ParserProvider,
+): Promise<TokenSpan[]> {
+  if (!text || keys.size === 0) return [];
+  const p = provider ?? lastProvider;
+  if (!p) return [];
+  try {
+    const tokens = tokenize(p, grammar, text);
+    const out: TokenSpan[] = [];
+    for (const t of tokens) {
+      if (keys.has(t.key)) {
+        out.push({ from: t.start, to: t.end, line: t.row + 1, key: t.key });
+      }
+    }
+    return out;
+  } catch {
+    return [];
+  }
 }
 
 export interface UnitHits {

@@ -128,14 +128,21 @@ const LAUNCH_JS = `(function () {
 })();
 `;
 
+const BOARD_STUB_CSS =
+  '<style>:root{color-scheme:dark}body{margin:0;min-height:100dvh;display:grid;place-items:center;' +
+  'background:#0a0e14;color:#edeae0;font:16px/1.55 ui-sans-serif,system-ui,-apple-system,sans-serif;padding:24px}' +
+  'main{max-width:460px;background:#111720;border:1px solid #283142;border-radius:10px;padding:20px 24px}' +
+  'h1{margin:0 0 8px;font:600 1.25rem/1.2 "Iowan Old Style",Georgia,serif}p{margin:0;color:#bfc6d2}' +
+  'code{font:0.88em ui-monospace,Menlo,monospace;background:#18202c;border:1px solid #283142;padding:2px 6px;border-radius:5px;color:#edeae0}</style>';
+
 const EXPIRED_HTML =
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DNR board</title></head>' +
-  '<body><p>launch link expired; run dnr board again</p></body></html>';
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DNR board</title>${BOARD_STUB_CSS}</head>` +
+  '<body><main><h1>DNR board</h1><p>launch link expired; run dnr board again</p></main></body></html>';
 
 const STUB_HTML =
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="dnr-adapter" content="api">' +
-  '<title>DNR board</title></head><body><p>The board UI is not built. Run ' +
-  '<code>pnpm -F @dnr/playground build</code> and restart <code>dnr board</code>.</p></body></html>';
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="dnr-adapter" content="api"><title>DNR board</title>${BOARD_STUB_CSS}</head>` +
+  '<body><main><h1>DNR board</h1><p>The board UI is not built. Run ' +
+  '<code>pnpm -F @dnr/playground build</code> and restart <code>dnr board</code>.</p></main></body></html>';
 
 const PatchSchema = z
   .strictObject({
@@ -335,10 +342,10 @@ export function createBoardApp(ctx: BoardContext): BoardApp {
       probe ? CSP.replace("connect-src 'self'", `connect-src 'self' ${probe}`) : CSP,
     );
     return c.html(
-      '<!doctype html><html lang="en"><head><meta charset="utf-8"><title>DNR board</title>' +
+      `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DNR board</title>${BOARD_STUB_CSS}` +
         '<script src="/launch.js" defer></script></head>' +
         `<body data-ticket="${escapeHtml(ticket)}" data-probe="${escapeHtml(probe)}">` +
-        '<p>Opening the DNR board…</p></body></html>',
+        '<main><h1>DNR board</h1><p>Opening the DNR board…</p></main></body></html>',
     );
   });
   app.get('/launch.js', (c) => {

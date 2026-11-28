@@ -2,9 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#0c0e13" />
+    <meta name="theme-color" content="#0a0e14" />
     <meta name="description" content="DNR (Do Not Resurrect): a Kiro hook that blocks agent writes which re-apply reverted changes. Try it in your browser." />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -13,7 +13,7 @@
   <body>
     <div id="root">
       <!-- Static first paint; React replaces it on mount. -->
-      <header class="top"><span class="brand">DNR <small>Do Not Resurrect</small></span></header>
+      <header class="top"><div class="top-inner"><span class="brand">DNR <small>Do Not Resurrect</small></span></div></header>
       <main><p class="lede">Loading the Playground…</p></main>
     </div>
     <noscript>The DNR Playground runs the match engine in your browser and needs JavaScript.</noscript>

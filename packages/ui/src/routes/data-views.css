@@ -1,0 +1,366 @@
+/* Route-scoped workbench utilities for OrderPage, OrdersView, Trial, and Kiro. */
+
+.section-head--flush {
+  margin-top: 0;
+}
+
+.order-sidebar {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+
+.order-feedback {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--status-allow-line);
+  background: var(--status-allow-bg);
+  color: var(--status-allow);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.order-reason {
+  font-family: var(--font-display);
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  color: var(--ink);
+  margin: 0;
+}
+
+.kv--flat {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+
+.cmd-well {
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  padding: var(--space-3) var(--space-4);
+  min-width: 0;
+}
+
+.cmd-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.cmd-row code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.meta-link-list {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.meta-link-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.meta-link-item:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.meta-link-anchor {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.grant-origin-cell {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.grant-origin-detail {
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  margin: 0;
+}
+
+.events-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: var(--space-2) 0;
+}
+
+.events-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding-top: var(--space-3);
+}
+
+.url-inspect-form {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.url-inspect-row {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.url-inspect-input {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.url-inspect-hint {
+  min-height: 1lh;
+  margin: 0;
+}
+
+.source-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-md);
+}
+
+.source-bar-main {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 260px;
+  font-size: 0.875rem;
+}
+
+.source-bar-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink-muted);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.prereg-bar {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+  color: var(--ink-2);
+}
+
+.trial-bar-wrap {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.trial-bar-svg {
+  display: block;
+  width: 100%;
+  height: 12px;
+}
+
+.trial-bar-bg {
+  fill: var(--surface-2);
+  stroke: var(--rule);
+  stroke-width: 1;
+}
+
+.trial-bar-fill {
+  fill: var(--ink-muted);
+}
+
+.trial-bar-fill--dnr {
+  fill: var(--status-allow);
+}
+
+.trial-bar-ci {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+  min-height: 36px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sort-btn:hover {
+    color: var(--ink);
+  }
+}
+
+.sort-indicator {
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.trial-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.trial-timeline {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.trial-timeline-item {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-1);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 560px) {
+  .trial-timeline-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.kiro-filter-bar {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.kiro-filter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.kiro-filter-input {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.kiro-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.kiro-jump-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--rule);
+  background: var(--surface-1);
+  color: var(--ink-2);
+  text-decoration: none;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--dur-ui) ease,
+    border-color var(--dur-ui) ease,
+    color var(--dur-ui) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kiro-jump-link:hover {
+    background: var(--surface-2);
+    border-color: var(--rule-hover);
+    color: var(--ink);
+  }
+}
+
+.kiro-file-cell {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+  min-width: 240px;
+}
+
+.kiro-file-path {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.kiro-file-path code {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.kiro-file-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.kiro-commits {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.kiro-commit-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  line-height: 1.45;
+}
+
+.kiro-commit-sha {
+  flex-shrink: 0;
+}
+
+.unit-meta-badges {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}

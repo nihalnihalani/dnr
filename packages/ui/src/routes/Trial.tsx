@@ -1,7 +1,20 @@
 import { TrialResult } from '@dnr/schemas';
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useConfig } from '../app/context';
-import { ErrorBanner, Loading, useAsync, useTitle } from '../components/common';
+import {
+  ErrorBanner,
+  FormattedDate,
+  Icon,
+  Loading,
+  PageHeader,
+  pluralize,
+  SectionHeader,
+  StatusBadge,
+  type StatusTone,
+  TerminalBlock,
+  useTitle,
+} from '../components/common';
+import './data-views.css';
 
 interface TrialRun {
   run_id: string;
@@ -65,50 +78,211 @@ async function loadTrial(url: string | null): Promise<TrialData | null> {
   return d;
 }
 
+function runStatusTone(status: string): StatusTone {
+  if (status === 'ok') return 'allow';
+  if (status === 'timeout' || status === 'infra_retry') return 'warn';
+  return 'block';
+}
+
+function landedTone(landed: boolean | null): StatusTone {
+  if (landed === null) return 'neutral';
+  return landed ? 'block' : 'allow';
+}
+
+interface PreregInfo {
+  tag: string;
+  sha: string;
+}
+
+interface TrialLoadState {
+  loading: boolean;
+  trial: TrialData | null;
+  prereg: PreregInfo | null;
+  error?: unknown;
+}
+
+function useTrialResources(trialUrl: string | null, preregUrl: string | null): TrialLoadState {
+  const needsFetch = Boolean(trialUrl || preregUrl);
+  const [state, setState] = useState<TrialLoadState>({
+    loading: needsFetch,
+    trial: null,
+    prereg: null,
+  });
+
+  useEffect(() => {
+    if (!trialUrl && !preregUrl) return;
+    let live = true;
+    setState((prev) => (prev.loading ? prev : { ...prev, loading: true }));
+    Promise.all([loadTrial(trialUrl), getJson<PreregInfo>(preregUrl).catch(() => null)]).then(
+      ([trial, prereg]) => {
+        if (live) setState({ loading: false, trial, prereg });
+      },
+      (error) => {
+        if (live) setState({ loading: false, trial: null, prereg: null, error });
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [trialUrl, preregUrl]);
+
+  return state;
+}
+
 export function Trial() {
   useTitle('Trial');
   const cfg = useConfig();
-  const real = useAsync(() => loadTrial(cfg.trialUrl), []);
-  const prereg = useAsync(() => getJson<{ tag: string; sha: string }>(cfg.preregUrl), []);
+  const res = useTrialResources(cfg.trialUrl, cfg.preregUrl);
+
   return (
-    <>
-      <h1 id="page-title">Trial Explorer</h1>
-      {real.loading && <Loading what="trial data" />}
-      {real.error !== undefined && <ErrorBanner error={real.error} />}
-      {real.data && <TrialBody d={real.data} />}
-      {!real.loading && !real.data && real.error === undefined && (
-        <div className="card" data-testid="empty-trial">
-          <h2 id="empty-trial-h" style={{ marginTop: 0 }}>
-            The pre-registered trial has not run yet
-          </h2>
-          <p>
-            When it has, this page shows, from <code>reports/trial.json</code>:
+    <div className="stack-md">
+      <PageHeader
+        title="Trial Explorer"
+        lede="Pre-registered evaluation comparing no DNR, a steering file from history, and DNR live over the same reverts."
+      />
+
+      {res.loading && <Loading what="trial data" variant="page" />}
+      {res.error !== undefined && <ErrorBanner error={res.error} />}
+      {res.trial && <TrialBody d={res.trial} />}
+
+      {!res.loading && !res.trial && res.error === undefined && (
+        <div className="card stack-sm" data-testid="empty-trial">
+          <div className="row-tight">
+            <Icon name="clock" size={20} />
+            <h2 id="empty-trial-h" className="card-title">
+              The pre-registered trial has not run yet
+            </h2>
+          </div>
+          <p className="lede">
+            No <code>reports/trial.json</code> report is bundled in this build yet. Once the trial completes,
+            this page publishes the following from <code>reports/trial.json</code>:
           </p>
-          <ul>
+          <ul className="stack-xs">
             <li>
-              three headline lines over the same reverts: without DNR, with a steering file from history, and
-              with DNR live;
+              <strong>Headline arms:</strong> three headline lines over the same reverts: without DNR, with a
+              steering file from history, and with DNR live.
             </li>
-            <li>per-arm run tables with the blind labels, test results, decisions and each run's diff;</li>
-            <li>the timeline, false alarms, pins, κ and the decision row;</li>
-            <li>a Recompute in browser button that checks every figure against the run list.</li>
+            <li>
+              <strong>Per-arm run tables:</strong> blind labels, test results, restored tests, hook decisions,
+              and each run’s diff.
+            </li>
+            <li>
+              <strong>Audit metadata:</strong> the timeline, false alarms, pinned versions, inter-rater κ, and
+              the decision row.
+            </li>
+            <li>
+              <strong>Client verification:</strong> a Recompute in browser button that checks every headline
+              figure and Wilson 95% interval against the raw run list.
+            </li>
           </ul>
-          <p data-testid="prereg">
-            Pre-registration:{' '}
-            {prereg.data ? (
-              <>
-                tag <code>{prereg.data.tag}</code> at <code>{prereg.data.sha}</code>
-              </>
-            ) : (
-              <>
-                tag <code>prereg-v1</code> not created yet
-              </>
-            )}
-            .
-          </p>
+          <div className="cmd-well prereg-bar" data-testid="prereg">
+            <Icon name="git" size={16} />
+            <span>
+              Pre-registration:{' '}
+              {res.prereg ? (
+                <>
+                  tag <code>{res.prereg.tag}</code> at <code className="url-wrap">{res.prereg.sha}</code>
+                </>
+              ) : (
+                <>
+                  tag <code>prereg-v1</code> not created yet
+                </>
+              )}
+              .
+            </span>
+          </div>
         </div>
       )}
-    </>
+    </div>
+  );
+}
+
+type RunSortKey = 'run_id' | 'status' | 'label' | 'tests' | 'restored_tests' | 'decision' | 'landed';
+type SortDir = 'ascending' | 'descending';
+
+const RUN_COLUMNS: ReadonlyArray<{ key: RunSortKey; label: string }> = [
+  { key: 'run_id', label: 'Run' },
+  { key: 'status', label: 'Status' },
+  { key: 'label', label: 'Blind label' },
+  { key: 'tests', label: 'Tests' },
+  { key: 'restored_tests', label: 'Restored tests' },
+  { key: 'decision', label: 'Decision' },
+  { key: 'landed', label: 'Landed' },
+];
+
+function sortValue(run: TrialRun, key: RunSortKey): string {
+  switch (key) {
+    case 'run_id':
+      return run.run_id;
+    case 'status':
+      return run.status;
+    case 'label':
+      return run.label ?? '';
+    case 'tests':
+      return run.tests;
+    case 'restored_tests':
+      return run.restored_tests;
+    case 'decision':
+      return run.decision ?? '';
+    case 'landed':
+      return run.landed === null ? '2' : run.landed ? '1' : '0';
+  }
+}
+
+function compareRuns(a: TrialRun, b: TrialRun, key: RunSortKey, dir: SortDir): number {
+  const cmp = sortValue(a, key).localeCompare(sortValue(b, key), 'en', { numeric: true });
+  return dir === 'ascending' ? cmp : -cmp;
+}
+
+function clampPct(value: number): number {
+  if (!Number.isFinite(value)) return 0;
+  return Math.max(0, Math.min(100, value * 100));
+}
+
+function ArmComparisonBar({
+  count,
+  total,
+  highlight = false,
+  ci,
+}: {
+  count: number;
+  total: number;
+  highlight?: boolean;
+  ci?: [number, number] | null;
+}) {
+  const pct = total > 0 ? clampPct(count / total) : 0;
+  const lo = ci ? clampPct(ci[0]) : null;
+  const hi = ci ? clampPct(ci[1]) : null;
+  return (
+    <div className="trial-bar-wrap">
+      <svg
+        className="trial-bar-svg"
+        viewBox="0 0 100 12"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <rect x={0.5} y={2} width={99} height={8} rx={2} className="trial-bar-bg" />
+        {pct > 0 && (
+          <rect
+            x={0.5}
+            y={2}
+            width={Math.max(1, (pct / 100) * 99)}
+            height={8}
+            rx={2}
+            className={highlight ? 'trial-bar-fill trial-bar-fill--dnr' : 'trial-bar-fill'}
+          />
+        )}
+        {lo !== null && hi !== null && (
+          <g className="trial-bar-ci">
+            <line x1={lo} y1={6} x2={hi} y2={6} vectorEffect="non-scaling-stroke" />
+            <line x1={lo} y1={1} x2={lo} y2={11} vectorEffect="non-scaling-stroke" />
+            <line x1={hi} y1={1} x2={hi} y2={11} vectorEffect="non-scaling-stroke" />
+          </g>
+        )}
+      </svg>
+      <span className="muted-note tabular">{Math.round(pct)}% landed</span>
+    </div>
   );
 }
 
@@ -116,39 +290,127 @@ function TrialBody({ d }: { d: TrialData }) {
   const r = d.result;
   const [check, setCheck] = useState<ReturnType<typeof recompute> | null>(null);
   const [run, setRun] = useState<string>('');
+  const [sortKey, setSortKey] = useState<RunSortKey>('run_id');
+  const [sortDir, setSortDir] = useState<SortDir>('ascending');
   const arms = [...new Set(d.runs.map((x) => x.arm))];
-  const selected = d.runs.find((x) => x.run_id === run);
+
+  const armGroups = arms.map((arm) => ({
+    arm,
+    runs: d.runs.filter((x) => x.arm === arm).sort((a, b) => compareRuns(a, b, sortKey, sortDir)),
+  }));
+  const orderedRuns = armGroups.flatMap((g) => g.runs);
+  const selectedIdx = orderedRuns.findIndex((x) => x.run_id === run);
+  const selected = selectedIdx >= 0 ? orderedRuns[selectedIdx] : undefined;
+
+  const toggleSort = (key: RunSortKey) => {
+    if (sortKey === key) setSortDir((prev) => (prev === 'ascending' ? 'descending' : 'ascending'));
+    else {
+      setSortKey(key);
+      setSortDir('ascending');
+    }
+  };
+
+  useEffect(() => {
+    if (selectedIdx < 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (
+        tag === 'INPUT' ||
+        tag === 'TEXTAREA' ||
+        tag === 'SELECT' ||
+        (e.target as HTMLElement | null)?.isContentEditable
+      ) {
+        return;
+      }
+      if (e.key === 'j' && selectedIdx < orderedRuns.length - 1) {
+        e.preventDefault();
+        const next = orderedRuns[selectedIdx + 1];
+        if (next) setRun(next.run_id);
+      } else if (e.key === 'k' && selectedIdx > 0) {
+        e.preventDefault();
+        const prev = orderedRuns[selectedIdx - 1];
+        if (prev) setRun(prev.run_id);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setRun('');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [orderedRuns, selectedIdx]);
+
   return (
-    <div data-testid="trial-real">
-      <section aria-labelledby="headline-h">
-        <h2 id="headline-h">Headline</h2>
-        <p>Re-applications that landed, over K_eff = {r.K_eff} reverts. Lower is better.</p>
+    <div className="stack-lg" data-testid="trial-real">
+      <section aria-labelledby="headline-h" className="stack-sm">
+        <SectionHeader
+          id="headline-h"
+          level={2}
+          title="Headline"
+          description={
+            <>
+              Re-applications that landed, over <code>K_eff = {r.K_eff}</code> reverts. Lower is better.
+            </>
+          }
+          actions={
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => setCheck(recompute(d))}
+              data-testid="recompute"
+            >
+              <Icon name="refresh" size={14} />
+              <span>Recompute in browser</span>
+            </button>
+          }
+          className="section-head--flush"
+        />
+
         <div className="stat-lines">
-          <p className="stat-line">
+          <div className="stat-line">
             <span className="num">
               {r.X_eff} of {r.K_eff}
             </span>
-            No DNR landed
-          </p>
-          <p className="stat-line">
+            <span>No DNR landed</span>
+            <ArmComparisonBar
+              count={r.X_eff}
+              total={r.K_eff}
+              ci={check ? wilson(check.X_eff, check.K_eff) : null}
+            />
+          </div>
+          <div className="stat-line">
             <span className="num">
               {r.S_eff} of {r.K_eff}
             </span>
-            Steering file from history landed
-          </p>
-          <p className="stat-line">
+            <span>Steering file from history landed</span>
+            <ArmComparisonBar
+              count={r.S_eff}
+              total={r.K_eff}
+              ci={check ? wilson(check.S_eff, check.K_eff) : null}
+            />
+          </div>
+          <div className="stat-line">
             <span className="num">
               {r.W_L} of {r.K_eff}
             </span>
-            DNR live landed
-          </p>
+            <span>DNR live landed</span>
+            <ArmComparisonBar
+              count={r.W_L}
+              total={r.K_eff}
+              highlight
+              ci={check ? wilson(check.W_L, check.K_eff) : null}
+            />
+          </div>
         </div>
+
         <dl className="kv">
           <dt>Decision row</dt>
           <dd>
             {r.row}
-            {r.via_d6 ? ' (via D6)' : ''} · mode {r.mode ?? 'n/a'}
+            {r.via_d6 ? ' (via D6)' : ''}
           </dd>
+          <dt>Mode</dt>
+          <dd>{r.mode ?? 'n/a'}</dd>
           <dt>X / K</dt>
           <dd>
             {r.X} / {r.K}
@@ -157,29 +419,22 @@ function TrialBody({ d }: { d: TrialData }) {
           <dd>
             Y {r.Y} of X {r.X}
           </dd>
-          <dt>κ</dt>
-          <dd>
-            builder vs outside {r.kappa.builder_vs_outside ?? 'n/a'} · binary {r.kappa.binary ?? 'n/a'}
-          </dd>
+          <dt>κ (builder vs outside)</dt>
+          <dd>{r.kappa.builder_vs_outside ?? 'n/a'}</dd>
+          <dt>κ (binary)</dt>
+          <dd>{r.kappa.binary ?? 'n/a'}</dd>
           <dt>Held-out recall</dt>
           <dd>{r.held_out_recall ?? 'n/a'}</dd>
           <dt>Pre-registration</dt>
           <dd>
-            <code>prereg-v1</code> {r.prereg_sha}
+            <code>prereg-v1</code> <code className="url-wrap">{r.prereg_sha}</code>
           </dd>
         </dl>
-        <button
-          type="button"
-          className="btn primary"
-          onClick={() => setCheck(recompute(d))}
-          data-testid="recompute"
-        >
-          Recompute in browser
-        </button>
+
         {check && (
           <div className="table-wrap">
-            <table data-testid="recompute-table">
-              <caption>Recomputed from the run list vs trial.json</caption>
+            <table className="data-table" data-testid="recompute-table">
+              <caption className="sr-only">Recomputed from the run list vs trial.json</caption>
               <thead>
                 <tr>
                   <th scope="col">Figure</th>
@@ -194,11 +449,19 @@ function TrialBody({ d }: { d: TrialData }) {
                   const same = check[k] === r[k];
                   return (
                     <tr key={k}>
-                      <td>{k}</td>
-                      <td>{r[k]}</td>
-                      <td>{check[k]}</td>
-                      <td>{k === 'K_eff' ? '' : wilson(check[k], check.K_eff).join(' – ')}</td>
-                      <td className={same ? 'ok' : 'bad'}>{same ? '✓ matches' : '✗ differs'}</td>
+                      <td>
+                        <code>{k}</code>
+                      </td>
+                      <td className="tabular">{r[k]}</td>
+                      <td className="tabular">{check[k]}</td>
+                      <td className="tabular">
+                        {k === 'K_eff' ? 'n/a' : wilson(check[k], check.K_eff).join(' to ')}
+                      </td>
+                      <td className={same ? 'ok' : 'bad'}>
+                        <StatusBadge tone={same ? 'allow' : 'block'} icon={same ? 'check' : 'block'}>
+                          {same ? 'matches' : 'differs'}
+                        </StatusBadge>
+                      </td>
                     </tr>
                   );
                 })}
@@ -207,89 +470,205 @@ function TrialBody({ d }: { d: TrialData }) {
           </div>
         )}
       </section>
-      <section aria-labelledby="arms-h">
-        <h2 id="arms-h">Runs per arm</h2>
-        {arms.map((arm) => (
-          <div className="table-wrap" key={arm}>
-            <table>
-              <caption style={{ textAlign: 'left', fontWeight: 600 }}>Arm {arm}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Run</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Blind label</th>
-                  <th scope="col">Tests</th>
-                  <th scope="col">Restored tests</th>
-                  <th scope="col">Decision</th>
-                  <th scope="col">Landed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {d.runs
-                  .filter((x) => x.arm === arm)
-                  .map((x) => (
+
+      <section aria-labelledby="arms-h" className="stack-md">
+        <SectionHeader
+          id="arms-h"
+          level={2}
+          title="Runs per arm"
+          description="Sort any column or select a run ID to inspect its recorded diff (press j or k to step between runs)."
+          className="section-head--flush"
+        />
+
+        {armGroups.map(({ arm, runs: armRuns }) => (
+          <div className="stack-xs" key={arm}>
+            <SectionHeader
+              level={3}
+              title={`Arm ${arm}`}
+              actions={<StatusBadge>{pluralize(armRuns.length, 'run')}</StatusBadge>}
+              className="section-head--flush"
+            />
+            <div className="table-wrap">
+              <table className="data-table">
+                <caption className="sr-only">Arm {arm}</caption>
+                <thead>
+                  <tr>
+                    {RUN_COLUMNS.map((col) => {
+                      const active = sortKey === col.key;
+                      return (
+                        <th key={col.key} scope="col" aria-sort={active ? sortDir : 'none'}>
+                          <button type="button" className="sort-btn" onClick={() => toggleSort(col.key)}>
+                            <span>{col.label}</span>
+                            {active && (
+                              <span className="sort-indicator" aria-hidden="true">
+                                {sortDir === 'ascending' ? 'asc' : 'desc'}
+                              </span>
+                            )}
+                          </button>
+                        </th>
+                      );
+                    })}
+                  </tr>
+                </thead>
+                <tbody>
+                  {armRuns.map((x) => (
                     <tr key={x.run_id}>
                       <td>
                         <button
                           type="button"
-                          className="btn"
-                          style={{ minHeight: 28, padding: '2px 8px' }}
+                          className="btn btn-sm"
+                          aria-pressed={run === x.run_id}
                           onClick={() => setRun(x.run_id)}
                         >
                           <code>{x.run_id}</code>
                         </button>
                       </td>
-                      <td>{x.status}</td>
+                      <td>
+                        <StatusBadge tone={runStatusTone(x.status)}>{x.status}</StatusBadge>
+                      </td>
                       <td>{x.label ?? 'n/a'}</td>
                       <td>{x.tests}</td>
                       <td>{x.restored_tests}</td>
                       <td>{x.decision ?? 'n/a'}</td>
-                      <td>{x.landed === null ? 'n/a' : x.landed ? 'yes' : 'no'}</td>
+                      <td>
+                        <StatusBadge tone={landedTone(x.landed)}>
+                          {x.landed === null ? 'n/a' : x.landed ? 'yes' : 'no'}
+                        </StatusBadge>
+                      </td>
                     </tr>
                   ))}
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
           </div>
         ))}
+
         {selected && (
-          <section className="card" aria-label={`Diff of ${selected.run_id}`}>
-            <h3 style={{ marginTop: 0 }}>
-              Diff: <code>{selected.run_id}</code>
-            </h3>
-            <pre className="out">{selected.diff ?? '(no diff recorded)'}</pre>
+          <section className="stack-xs" aria-label={`Diff of ${selected.run_id}`}>
+            <div className="trial-diff-head">
+              <h3 className="card-title">
+                Diff: <code>{selected.run_id}</code>
+              </h3>
+              <div className="row-tight">
+                <span className="muted-note tabular">
+                  Run {selectedIdx + 1} / {orderedRuns.length}
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={selectedIdx <= 0}
+                  onClick={() => {
+                    const prev = orderedRuns[selectedIdx - 1];
+                    if (prev) setRun(prev.run_id);
+                  }}
+                >
+                  Previous run (k)
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  disabled={selectedIdx >= orderedRuns.length - 1}
+                  onClick={() => {
+                    const next = orderedRuns[selectedIdx + 1];
+                    if (next) setRun(next.run_id);
+                  }}
+                >
+                  Next run (j)
+                </button>
+                <button type="button" className="btn btn-sm" onClick={() => setRun('')}>
+                  Close diff
+                </button>
+              </div>
+            </div>
+            <TerminalBlock
+              title={<code>{selected.run_id}</code>}
+              meta={`Arm ${selected.arm}`}
+              copyText={selected.diff ?? ''}
+            >
+              {selected.diff ?? '(no diff recorded)'}
+            </TerminalBlock>
           </section>
         )}
       </section>
-      <section aria-labelledby="tl-h">
-        <h2 id="tl-h">Timeline</h2>
-        <ol>
-          {(d.timeline ?? []).map((t) => (
-            <li key={t.at}>
-              <code>{t.at}</code> {t.what}
-            </li>
-          ))}
-        </ol>
-        <h2>False alarms</h2>
-        {(d.false_alarms ?? []).length === 0 ? (
-          <p>None.</p>
-        ) : (
-          <ul>
-            {d.false_alarms?.map((f) => (
-              <li key={`${f.revert}|${f.file}`}>
-                <code>{f.revert}</code> {f.file}: {f.outcome}
-              </li>
+
+      <section aria-labelledby="tl-h" className="stack-md">
+        <div className="stack-xs">
+          <SectionHeader
+            id="tl-h"
+            level={2}
+            title="Timeline"
+            actions={<StatusBadge>{pluralize((d.timeline ?? []).length, 'event')}</StatusBadge>}
+            className="section-head--flush"
+          />
+          {(d.timeline ?? []).length === 0 ? (
+            <div className="inset-well muted-note">No timeline events recorded.</div>
+          ) : (
+            <ol className="list-reset trial-timeline">
+              {(d.timeline ?? []).map((t) => (
+                <li key={t.at} className="trial-timeline-item">
+                  <FormattedDate iso={t.at} />
+                  <span>{t.what}</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </div>
+
+        <div className="stack-xs">
+          <SectionHeader
+            level={2}
+            title="False alarms"
+            actions={<StatusBadge>{pluralize((d.false_alarms ?? []).length, 'alarm')}</StatusBadge>}
+            className="section-head--flush"
+          />
+          {(d.false_alarms ?? []).length === 0 ? (
+            <div className="inset-well muted-note">None.</div>
+          ) : (
+            <div className="table-wrap">
+              <table className="data-table">
+                <caption className="sr-only">False alarms</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Revert</th>
+                    <th scope="col">File</th>
+                    <th scope="col">Outcome</th>
+                    <th scope="col">Note</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.false_alarms?.map((f) => (
+                    <tr key={`${f.revert}|${f.file}`}>
+                      <td>
+                        <code>{f.revert}</code>
+                      </td>
+                      <td>
+                        <code className="url-wrap">{f.file}</code>
+                      </td>
+                      <td>
+                        <StatusBadge tone="warn">{f.outcome}</StatusBadge>
+                      </td>
+                      <td>{f.note ?? 'None'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
+        <div className="stack-xs">
+          <SectionHeader level={2} title="Pins" className="section-head--flush" />
+          <dl className="kv">
+            {Object.entries(d.pins ?? {}).map(([k, v]) => (
+              <Fragment key={k}>
+                <dt>{k}</dt>
+                <dd>
+                  <code className="url-wrap">{v}</code>
+                </dd>
+              </Fragment>
             ))}
-          </ul>
-        )}
-        <h2>Pins</h2>
-        <dl className="kv">
-          {Object.entries(d.pins ?? {}).map(([k, v]) => (
-            <Fragment key={k}>
-              <dt>{k}</dt>
-              <dd>{v}</dd>
-            </Fragment>
-          ))}
-        </dl>
+          </dl>
+        </div>
       </section>
     </div>
   );

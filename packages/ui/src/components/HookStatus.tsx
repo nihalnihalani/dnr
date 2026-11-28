@@ -6,7 +6,7 @@
  */
 import { useConfig } from '../app/context';
 import type { BoardStatus } from '../model/types';
-import { Banner, useAsync } from './common';
+import { Banner, CopyButton, FormattedDate, useAsync } from './common';
 
 export function HookStatusBanners() {
   const cfg = useConfig();
@@ -27,21 +27,24 @@ export function HookStatusBanners() {
           testId="banner-tamper"
         >
           <p>
-            Since {s.tamper.opened_at}, orders were removed or weakened by something other than a
-            human-guarded command. Until a maintainer reviews it, the hook keeps enforcing the approved orders
-            it last trusted (it never fails open on tampered state).
+            Since <FormattedDate iso={s.tamper.opened_at} />, orders were removed or weakened by something
+            other than a human-guarded command. Until a maintainer reviews it, the hook keeps enforcing the
+            approved orders it last trusted (it never fails open on tampered state).
           </p>
           <ul>
             {s.tamper.findings.map((f) => (
               <li key={`${f.at}|${f.what}`}>
-                {f.at}: {f.what}
+                <FormattedDate iso={f.at} />: {f.what}
               </li>
             ))}
           </ul>
-          <p>
-            Run <code>dnr tamper show</code> in a terminal. If the changes were yours,{' '}
-            <code>dnr tamper accept</code> makes the working copy the attested record.
-          </p>
+          <div className="row-tight">
+            <span>
+              Run <code>dnr tamper show</code> in a terminal. If the changes were yours,{' '}
+              <code>dnr tamper accept</code> makes the working copy the attested record.
+            </span>
+            <CopyButton text="dnr tamper show" label="Copy command" />
+          </div>
         </Banner>
       )}
       {latest.length > 0 && (
@@ -57,13 +60,16 @@ export function HookStatusBanners() {
           <ul>
             {latest.map((e) => (
               <li key={`${e.at}|${e.hook}`}>
-                {e.at} · {e.hook}: <code>{e.error}</code>
+                <FormattedDate iso={e.at} />: <code>{e.hook}</code> (<code>{e.error}</code>)
               </li>
             ))}
           </ul>
-          <p>
-            Details are in <code>.dnr/hook.log</code>. Run <code>dnr doctor</code> to check the install.
-          </p>
+          <div className="row-tight">
+            <span>
+              Details are in <code>.dnr/hook.log</code>. Run <code>dnr doctor</code> to check the install.
+            </span>
+            <CopyButton text="dnr doctor" label="Copy command" />
+          </div>
         </Banner>
       )}
     </>

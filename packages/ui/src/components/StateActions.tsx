@@ -2,7 +2,7 @@ import { useId, useState } from 'react';
 import { LocalAdapter } from '../adapters/local';
 import { ACTION_LABEL, type ActionId, DRIFT_INFO, STATE_INFO } from '../model/states';
 import type { DataAdapter, OrderDiff, OrderRow } from '../model/types';
-import { ErrorBanner } from './common';
+import { CopyButton, ErrorBanner, Icon } from './common';
 
 export function SimTag({ on }: { on: boolean }) {
   return on ? <span className="sim">simulated</span> : null;
@@ -31,6 +31,7 @@ export function StateActions({
   ];
   const sim = adapter.simulated;
   const id = row.order.id;
+  const restoreCmd = `git checkout -- .dnr/orders/${id}.json`;
 
   const run = async (a: ActionId) => {
     setError(null);
@@ -85,33 +86,38 @@ export function StateActions({
 
   return (
     <div className="state-actions">
-      <fieldset className="row actions" style={{ border: 0, padding: 0, margin: 0 }}>
+      <fieldset className="row actions fieldset-reset">
         <legend className="sr-only">Actions for {id}</legend>
         {actions.map((a) => (
           <button
             key={a}
             type="button"
-            className={`btn ${a === 'approve' ? 'primary' : ''}`}
-            onClick={() => run(a)}
+            className={`btn${a === 'approve' ? ' primary' : ''}`}
+            onClick={() => void run(a)}
             data-action={a}
           >
-            {compact && a === 'reapprove' ? 'Re-approve' : ACTION_LABEL[a]} <SimTag on={sim} />
+            {a === 'approve' && <Icon name="shield" size={14} />}
+            <span>{compact && a === 'reapprove' ? 'Re-approve' : ACTION_LABEL[a]}</span>
+            <SimTag on={sim} />
           </button>
         ))}
       </fieldset>
       {editing && (
-        <form onSubmit={save} className="card" style={{ marginTop: 10 }}>
-          <label htmlFor={reasonId}>Reason (1–280 characters)</label>
-          <textarea
-            id={reasonId}
-            value={reason}
-            maxLength={280}
-            onChange={(e) => setReason(e.target.value)}
-            rows={3}
-          />
-          <div className="row" style={{ marginTop: 8 }}>
+        <form onSubmit={(e) => void save(e)} className="inset-well stack-sm">
+          <div className="field">
+            <label htmlFor={reasonId}>Reason (1–280 characters)</label>
+            <textarea
+              id={reasonId}
+              value={reason}
+              maxLength={280}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+            />
+          </div>
+          <div className="row-tight">
             <button type="submit" className="btn primary">
-              Save reason <SimTag on={sim} />
+              <span>Save reason</span>
+              <SimTag on={sim} />
             </button>
             <button type="button" className="btn" onClick={() => setEditing(false)}>
               Cancel
@@ -120,12 +126,20 @@ export function StateActions({
         </form>
       )}
       {diff && (
-        <section className="card diff" style={{ marginTop: 10 }} aria-label="Diff against git">
-          <h3 style={{ marginTop: 0 }}>Order file vs git</h3>
+        <section className="inset-well diff stack-sm" aria-label="Diff against git">
+          <div className="row-between">
+            <h3 className="card-title">Order file vs git</h3>
+            <button type="button" className="btn btn-sm" onClick={() => setDiff(null)}>
+              Close diff
+            </button>
+          </div>
           {!sim && row.drift && (
-            <p>
-              Restore with <code>git checkout -- .dnr/orders/{id}.json</code>.
-            </p>
+            <div className="row-tight">
+              <span className="muted-note">
+                Restore with <code>{restoreCmd}</code>
+              </span>
+              <CopyButton text={restoreCmd} label="Copy command" />
+            </div>
           )}
           <pre className="out">
             {diff.unified.split('\n').map((l, i) => (
@@ -136,9 +150,6 @@ export function StateActions({
               </span>
             ))}
           </pre>
-          <button type="button" className="btn" onClick={() => setDiff(null)}>
-            Close diff
-          </button>
         </section>
       )}
       {error !== null && <ErrorBanner error={error} />}
