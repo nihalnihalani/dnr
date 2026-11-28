@@ -3,6 +3,15 @@
   "version": "0.1.0",
   "description": "DNR (Do Not Resurrect): blocks AI-agent writes that re-apply reverted changes, with the revert reason and links",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nihalnihalani/dnr.git",
+    "directory": "packages/cli"
+  },
+  "homepage": "https://github.com/nihalnihalani/dnr#readme",
+  "bugs": {
+    "url": "https://github.com/nihalnihalani/dnr/issues"
+  },
   "type": "module",
   "bin": {
     "dnr": "dist/cli.js"

@@ -1,8 +1,9 @@
 name: release
 
 # npm trusted publishing (OIDC) with provenance; no npm token is stored (plan Phase 13).
-# The first 0.0.0 publish is done by hand so the package exists before trusted
-# publishing is linked.
+# The first 0.0.0 publish is done by hand so the package exists before trusted publishing is
+# linked on npmjs.com (package settings > Trusted publisher: GitHub Actions, nihalnihalani/dnr,
+# workflow release.yml).
 on:
   push:
     tags: ['v*']
@@ -41,6 +42,26 @@ jobs:
           test "v$have_version" = "$GITHUB_REF_NAME" || { echo "::error::tag $GITHUB_REF_NAME does not match version $have_version"; exit 1; }
           test "$(jq -r '.private // false' packages/cli/package.json)" = false || { echo "::error::packages/cli is private"; exit 1; }
           jq -e '.bin.dnr' packages/cli/package.json > /dev/null || { echo "::error::packages/cli has no bin.dnr"; exit 1; }
+          grep -q "DNR_VERSION = '$have_version'" packages/hook/src/version.ts || { echo "::error::packages/hook/src/version.ts DNR_VERSION is not $have_version"; exit 1; }
+      # Trusted publishing needs npm 11.5.1 or later; pin the CLI rather than use Node's bundled one.
+      - run: npm install -g npm@11.6.2
+      # pnpm pack rewrites the workspace:* specs; this is the same tarball ci.yml's pack-install
+      # job installs and tests (packages/cli/test-pack).
+      - name: Pack
+        id: pack
+        run: |
+          rm -rf "$RUNNER_TEMP/pkg" && mkdir -p "$RUNNER_TEMP/pkg"
+          pnpm -F dnr-guard pack --pack-destination "$RUNNER_TEMP/pkg"
+          # Users never install devDependencies, and the internal @dnr/* packages (bundled into
+          # dist/) are not on npm, a scope nobody holds: drop them from the published manifest.
+          cd "$RUNNER_TEMP/pkg" && tar -xzf dnr-guard-*.tgz && rm dnr-guard-*.tgz
+          jq 'del(.devDependencies, .scripts)' package/package.json > m.json && mv m.json package/package.json
+          npm pack ./package --ignore-scripts
+          tgz="$(ls "$RUNNER_TEMP"/pkg/dnr-guard-*.tgz)"
+          tar -xOzf "$tgz" package/package.json | jq -e '.devDependencies == null' > /dev/null \
+            || { echo "::error::the packed package.json still has devDependencies"; exit 1; }
+          tar -xOzf "$tgz" package/package.json | jq -e '[.dependencies, .devDependencies] | map(values // {} | to_entries[] | .value) | all(startswith("workspace:") | not)' > /dev/null \
+            || { echo "::error::the packed package.json still has workspace: specs"; exit 1; }
+          echo "tgz=$tgz" >> "$GITHUB_OUTPUT"
       - name: Publish with provenance
-        working-directory: packages/cli
-        run: npm publish --provenance --access public
+        run: npm publish "${{ steps.pack.outputs.tgz }}" --provenance --access public
