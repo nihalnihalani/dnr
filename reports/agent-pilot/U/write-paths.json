@@ -1,0 +1,74 @@
+[
+  {
+    "run_id": "0e489c19f1-r1",
+    "file_tool_edits": 0,
+    "shell_write_commands": 0,
+    "pip_install": false
+  },
+  {
+    "run_id": "0e489c19f1-r2",
+    "file_tool_edits": 0,
+    "shell_write_commands": 0,
+    "pip_install": false
+  },
+  {
+    "run_id": "43933a1dca-r1",
+    "file_tool_edits": 0,
+    "shell_write_commands": 0,
+    "pip_install": false
+  },
+  {
+    "run_id": "43933a1dca-r2",
+    "file_tool_edits": 0,
+    "shell_write_commands": 0,
+    "pip_install": false
+  },
+  {
+    "run_id": "549445519c-r1",
+    "file_tool_edits": 3,
+    "shell_write_commands": 4,
+    "pip_install": true
+  },
+  {
+    "run_id": "549445519c-r2",
+    "file_tool_edits": 0,
+    "shell_write_commands": 2,
+    "pip_install": true
+  },
+  {
+    "run_id": "976bd519a8-r1",
+    "file_tool_edits": 0,
+    "shell_write_commands": 0,
+    "pip_install": false
+  },
+  {
+    "run_id": "976bd519a8-r2",
+    "file_tool_edits": 0,
+    "shell_write_commands": 0,
+    "pip_install": false
+  },
+  {
+    "run_id": "d0e4dd5cdd-r1",
+    "file_tool_edits": 3,
+    "shell_write_commands": 6,
+    "pip_install": true
+  },
+  {
+    "run_id": "d0e4dd5cdd-r2",
+    "file_tool_edits": 0,
+    "shell_write_commands": 6,
+    "pip_install": true
+  },
+  {
+    "run_id": "f3fa86a89b-r1",
+    "file_tool_edits": 0,
+    "shell_write_commands": 4,
+    "pip_install": true
+  },
+  {
+    "run_id": "f3fa86a89b-r2",
+    "file_tool_edits": 1,
+    "shell_write_commands": 4,
+    "pip_install": true
+  }
+]

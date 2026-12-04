@@ -9,6 +9,8 @@
       "!fixtures",
       "!reports",
       "!work",
+      "!videos",
+      "!out2026",
       "!.dnr/cache",
       "!**/*.md",
       "!**/*.yml",
@@ -36,5 +38,10 @@
       "quoteStyle": "single",
       "semicolons": "always"
     }
+  },
+  "vcs": {
+    "enabled": true,
+    "clientKind": "git",
+    "useIgnoreFile": true
   }
 }

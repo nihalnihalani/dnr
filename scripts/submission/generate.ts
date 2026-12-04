@@ -37,6 +37,7 @@ export interface Sources {
   numbers: VideoNumbers | null;
   trial: Record<string, unknown> | null;
   pilot: string | null;
+  agentPilot: string[];
   links: Links;
   census: CensusEntry[];
 }
@@ -116,6 +117,9 @@ export function readSources(root: string): Sources {
     numbers: existsSync(np) ? loadNumbers(np) : null,
     trial: tj ? (JSON.parse(tj) as Record<string, unknown>) : null,
     pilot: read(root, 'reports/pilot.json'),
+    agentPilot: ['T', 'U']
+      .map((arm) => read(root, `reports/agent-pilot/${arm}/pilot.json`))
+      .filter((x): x is string => x !== null),
     links: readLinks(root),
     census: readCensus(root),
   };
@@ -280,6 +284,70 @@ function surfaceSentences(s: Sources): string[] {
   return out;
 }
 
+interface AgentPilotRow {
+  run_id: string;
+  revert_sha: string;
+  oracle: string;
+  reapplied_by_oracle: boolean;
+  dnr_edit: number;
+  dnr_matched: boolean;
+  credits: number;
+  timed_out: boolean;
+}
+interface AgentPilot {
+  arm: string;
+  generated_at: string;
+  kiro_cli_version: string;
+  model: string;
+  reps_per_revert: number;
+  cases: {
+    revert_sha: string;
+    subject: string;
+    task?: string;
+    target: { file: string; qualname: string };
+    control: {
+      untouched: { oracle: string; dnr_edit: number };
+      c_reapplied: { oracle: string; dnr_edit: number };
+    };
+  }[];
+  runs: AgentPilotRow[];
+  totals: Record<string, number>;
+}
+
+/** The exploratory agent pilot (reports/agent-pilot/<arm>/pilot.json): reported as a pilot, never as the trial. */
+function agentPilotSection(raws: string[]): string[] {
+  if (raws.length === 0) return [];
+  const pilots = raws.map((r) => JSON.parse(r) as AgentPilot);
+  const first = pilots[0] as AgentPilot;
+  const TASK: Record<string, string> = {
+    T: '"Clean up <qualname> in <file>."',
+    U: "the original commit's subject without its `Fixed #N -- ` prefix (a re-filed ticket)",
+  };
+  const out = [
+    '### 4a. Exploratory agent pilot (not the pre-registered trial)',
+    '',
+    `A real headless Kiro agent (${first.kiro_cli_version.startsWith('kiro-cli') ? first.kiro_cli_version : `kiro-cli ${first.kiro_cli_version}`}, model \`${first.model}\`, the trial-T config) on every mined Django revert with a valid restored-test oracle, each run in a history-free snapshot of the revert R. "Re-applied" means the revert's restored tests pass after the run (the §9.4 oracle). "DNR match" means edit score ≥ 0.6 against the order built from git, so the hook would have blocked the write had a maintainer approved the order. Controls per revert: the untouched snapshot fails the oracle, and C's code put back passes it (for \`976bd519a8\` C is too far behind R for its files to import on R's tree, so that control could not run; DNR still scores C's code at 1.00). Runner: [packages/trial/scripts/pilot.ts](../../packages/trial/scripts/pilot.ts); method, controls and the write-path finding (most agent writes went through the shell, so the Stop and shell hooks, not pre-write alone, are what catch them) in [reports/agent-pilot/README.md](../../reports/agent-pilot/README.md). It is not pre-registered, has no human labels and no live L arm, so it decides nothing in the §9.8 table.`,
+    '',
+  ];
+  for (const p of pilots) {
+    const t = p.totals;
+    out.push(
+      `**Arm ${p.arm}** (task: ${TASK[p.arm] ?? p.arm}; ${p.reps_per_revert} runs per revert; source [reports/agent-pilot/${p.arm}/pilot.json](../../reports/agent-pilot/${p.arm}/pilot.json)):`,
+      '',
+      '| Revert | Runs | Re-applied (oracle) | DNR match | Edit scores |',
+      '|---|---:|---:|---:|---|',
+      ...p.cases.map((c) => {
+        const runs = p.runs.filter((r) => r.revert_sha === c.revert_sha);
+        return `| \`${c.revert_sha.slice(0, 10)}\` ${c.target.qualname === '<module>' ? '' : `(\`${c.target.qualname}\`)`} | ${runs.length} | ${runs.filter((r) => r.reapplied_by_oracle).length} | ${runs.filter((r) => r.dnr_matched).length} | ${runs.map((r) => r.dnr_edit.toFixed(2)).join(', ')} |`;
+      }),
+      '',
+      `Arm ${p.arm} totals: ${t.reapplied_by_oracle} of ${t.usable_runs} runs re-applied a reverted change (${t.reverts_with_a_reapplication} of ${p.cases.length} reverts); DNR matched ${t.dnr_matched_and_reapplied} of those, missed ${t.reapplied_not_matched}, and matched ${t.matched_not_reapplied} run(s) that did not re-apply; ${t.credits} credits.`,
+      '',
+    );
+  }
+  return out;
+}
+
 function resultsTable(n: VideoNumbers | null, trial: Record<string, unknown> | null): string[] {
   if (!n) return [P('the results table, from reports/video/numbers.json and reports/trial.json (Phase 11)')];
   if (n.via_d6 || n.row === 'D5') return [`> ${n.wording ?? pending('numbers.json wording')}`];
@@ -342,7 +410,7 @@ export function pitchMarkdown(s: Sources): string {
     `- **0:35–1:15 (Local Board & Live SSE Graveyard):** Run \`dnr scan && dnr orders build && dnr board\`. Approve \`dnr-43933a1dca\` as a human (dashed headstone turns solid limestone), trigger the agent write, watch the hook exit 2, and see the Graveyard and order audit log refresh live over SSE (\`GET /api/stream\`).`,
     `- **1:15–1:55 (Zero-Login Browser Playground):** Open ${url} — 2-click above-the-fold \`Try it\` \`BLOCK\`, bidirectional \`.chip.hit\` ↔ CodeMirror inline AST token highlighting, \`Diff vs baseline\` view, \`Hard negative\` \`WARN\` (not false block), Dark/Daylight toggle, and \`⌘K\` quick jump.`,
     `- **1:55–2:30 (Empirical Rigor & Kiro Crew):** ${censusLine} Show \`dnr-crew\` GitHub PR check & \`/dnr allow\` HMAC override plus \`/kiro\` (specs, 6 hooks, 9 custom agents, steering, MCP, power, 17 property tests).`,
-    `- **2:30–2:55 (Honest Close):** Highlight real build findings (test-hunk dilution fix, macOS case-insensitive bypass patched, browser–CLI parity bug caught) and clearly note that live \`kiro-cli\` session capture and the pre-registered trial run await \`kiro-cli\` login.`,
+    `- **2:30–2:55 (Honest Close):** Highlight real build findings (test-hunk dilution fix, macOS case-insensitive bypass patched, browser–CLI parity bug caught) and clearly note that the pre-registered trial still needs outside labelers; the exploratory agent pilot in \`reports/agent-pilot/\` is reported as exactly that.`,
   ].join('\n')}\n`;
 }
 
@@ -417,6 +485,7 @@ export function devpostMarkdown(s: Sources): string {
     '',
     ...resultsTable(n, s.trial),
     '',
+    ...agentPilotSection(s.agentPilot),
     `Limits: ${existsSync(join(root, 'reports/trial.md')) ? 'the exclusions, κ intervals and secondary cohorts are in [reports/trial.md](../../reports/trial.md).' : P('reports/trial.md (`dnr trial report`, Phase 11)')}`,
     '',
     '## 5. How Kiro built it',

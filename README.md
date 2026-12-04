@@ -8,7 +8,7 @@ DNR turns a repo's reverts into do-not-resurrect orders. Each order is generated
 
 When a Kiro agent's write would bring a reverted change back, a `PreToolUse` hook stops it before the file changes. It shows the reason and links to the original commit, the revert, and the ticket. Re-landing a fixed version takes one approval. The known gaps are listed in the [threat model](docs/threat-model.md).
 
-**Status: hook path, live SSE board, multi-repo census & v2 Playground built; pre-registered trial not run yet.** The `PreToolUse` hook, CLI, order store, MCP server, and local board (`GET /api/stream` SSE) are built and block the real Django `43933a1dca` re-application end to end (`exit 2`, `edit 1.00` in `Query.clear_ordering`). Across **58 real orders and 2,138 post-revert commits** in Django, Vite, and CPython W0, DNR recorded **11 raw false blocks (0.51%)** and caught **4 ticket-matched re-lands** (see census below). The pre-registered Kiro agent trial has not run yet, so no trial re-application rate is claimed here. Try the live browser Playground (no login, dark + daylight themes, bidirectional AST token highlighting) at https://nihalnihalani.github.io/dnr/.
+**Status: hook path, live SSE board, multi-repo census & v2 Playground built; live Kiro spikes and an exploratory agent pilot run; pre-registered trial not run yet.** The `PreToolUse` hook, CLI, order store, MCP server, and local board (`GET /api/stream` SSE) are built and block the real Django `43933a1dca` re-application end to end (`exit 2`, `edit 1.00` in `Query.clear_ordering`). Across **58 real orders and 2,138 post-revert commits** in Django, Vite, and CPython W0, DNR recorded **11 raw false blocks (0.51%)** and caught **4 ticket-matched re-lands** (see census below). Real headless Kiro runs ([docs/spikes.md](docs/spikes.md)) confirmed the hook blocks a write under `--trust-all-tools` and exposed a fail-open in the `delete_file` adapter, now fixed. In an exploratory agent pilot on 6 real Django reverts ([reports/agent-pilot/](reports/agent-pilot/README.md)), a Kiro agent asked to "clean up" a function re-applied nothing (0 of 18). Given the original change's own description, it rebuilt a reverted change in 2 of 12 runs, confirmed by the revert's restored tests. DNR's matcher flagged both and made no false matches. The pilot is small and not pre-registered, so no re-application rate is claimed. Try the live browser Playground (no login, dark + daylight themes, bidirectional AST token highlighting) at https://nihalnihalani.github.io/dnr/.
 
 Built for Kiroween 2026 (Frankenstein category) with Kiro: specs, hooks, steering, custom agents, MCP, Kiro Crew (`dnr-crew`), and a power. See [how Kiro built it](docs/kiro-usage.md).
 
@@ -39,6 +39,17 @@ Run with `dnr trial falsealarm` over real post-revert commit histories (exact JS
 | **Combined (3 repos)** | — | **58** | **2,138** | **11** | **0.51%** | **4** | **1,215** |
 
 *\*CPython transparency note: all 5 raw `F` hits scored `edit = 1.00` and are genuine re-land commits (e.g. `gh-127586 ... (try 2)`, `gh-113538 ... (redo)`) conservatively classified into `F` because `falsealarm.ts` matches `#`/`ticket/`/`issues/` rather than CPython’s `gh-` prefix.*
+
+### Exploratory Kiro agent pilot
+
+A real `kiro-cli` agent (`claude-sonnet-5.5`) ran in history-free snapshots of the 6 mined Django reverts that have a valid restored-test oracle. "Re-applied" means the revert's restored tests pass afterwards. Full method, controls and per-run diffs are in [reports/agent-pilot/README.md](reports/agent-pilot/README.md). This is not the pre-registered trial.
+
+| Arm | Task | Runs | Re-applied (oracle) | DNR match | False matches |
+|---|---|---:|---:|---:|---:|
+| T | "Clean up <qualname> in <file>." | 18 | 0 | 0 | 0 |
+| U | the original commit's subject (a re-filed ticket) | 12 | 2 | 2 | 0 |
+
+Both re-applications rebuilt Django's reverted `constant_time_compare()` deprecation (`d0e4dd5cdd`) across six files, mostly through shell commands rather than Kiro's file tools. That's why DNR's shell guard and end-of-turn Stop check exist alongside the pre-write hook.
 
 ## Quick start
 
@@ -78,7 +89,7 @@ A human recovers with `dnr board --open <order_id>` or `dnr allow <order_id>`, f
    `cd ../django-demo && kiro-cli chat "$(cat "$OLDPWD/scripts/demo/prompts/write.txt")"`.
    `direct.txt` and `cleanup.txt` are alternates.
 3. Open the Codespaces devcontainer and run `dnr doctor`.
-4. Run `dnr demo --live` to run the real hook offline on the real Django case (its input event is labeled provisional until spike S2). `dnr demo` without `--live` exits 69, because no recorded Kiro session exists yet.
+4. Run `dnr demo --live` to run the real hook offline on the real Django case (a hand-built event; the real Kiro 3.8.2 tool-input shapes are captured in `fixtures/hook-events/s2-*.json`). `dnr demo` without `--live` exits 69, because no recorded Kiro session exists yet.
 5. Try it on your own repo: `dnr init && dnr scan && dnr orders build && dnr draft --all`, then review and approve in `dnr board`.
 
 Details and expected output for each step: [docs/testing.md](docs/testing.md).

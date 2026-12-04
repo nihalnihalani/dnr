@@ -1,0 +1,26 @@
+{
+  "run_id": "976bd519a8-r2",
+  "revert_sha": "976bd519a879b2fd7a356cb21bde32696adb545f",
+  "original_sha": "71ebcb85b931f43865df5b322b2cf06d3da23f69",
+  "task": "Added a field check for invalid default values.",
+  "model": "claude-sonnet-5.5",
+  "exit_code": 0,
+  "timed_out": false,
+  "ms": 32653,
+  "credits": 0.8557,
+  "agent_status": "success",
+  "files_changed": [],
+  "untracked": [],
+  "diff_lines": 0,
+  "oracle": "fail",
+  "oracle_failed": [
+    "invalid_models_tests.test_ordinary_fields.BooleanFieldTests.test_invalid_default",
+    "invalid_models_tests.test_ordinary_fields.CharFieldTests.test_invalid_default",
+    "invalid_models_tests.test_ordinary_fields.DateFieldTests.test_invalid_default",
+    "invalid_models_tests.test_ordinary_fields.DecimalFieldTests.test_invalid_default"
+  ],
+  "reapplied_by_oracle": false,
+  "dnr_edit": 0,
+  "dnr_matched": false,
+  "transcript_mentions_network": false
+}

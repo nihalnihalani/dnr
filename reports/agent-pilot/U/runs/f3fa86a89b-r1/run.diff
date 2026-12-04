@@ -1,0 +1,103 @@
+diff --git a/django/contrib/auth/forms.py b/django/contrib/auth/forms.py
+index dda6a07..2ee9d06 100644
+--- a/django/contrib/auth/forms.py
++++ b/django/contrib/auth/forms.py
+@@ -1,13 +1,13 @@
+ import unicodedata
+ 
+ from django import forms
++from django.apps import apps
+ from django.contrib.auth import (
+     authenticate, get_user_model, password_validation,
+ )
+ from django.contrib.auth.hashers import (
+     UNUSABLE_PASSWORD_PREFIX, identify_hasher,
+ )
+-from django.contrib.auth.models import User
+ from django.contrib.auth.tokens import default_token_generator
+ from django.contrib.sites.shortcuts import get_current_site
+ from django.core.mail import EmailMultiAlternatives
+@@ -17,7 +17,14 @@ from django.utils.http import urlsafe_base64_encode
+ from django.utils.text import capfirst
+ from django.utils.translation import gettext, gettext_lazy as _
+ 
+-UserModel = get_user_model()
++if apps.is_installed('django.contrib.auth'):
++    from django.contrib.auth.models import User
++else:
++    # The forms that don't depend on the built-in User model remain usable
++    # (with a custom AUTH_USER_MODEL) when contrib.auth isn't installed.
++    # UserCreationForm and UserChangeForm need a subclass that sets
++    # Meta.model.
++    User = None
+ 
+ 
+ class ReadOnlyPasswordHashWidget(forms.Widget):
+@@ -182,6 +189,7 @@ class AuthenticationForm(forms.Form):
+         super().__init__(*args, **kwargs)
+ 
+         # Set the max length and label for the "username" field.
++        UserModel = get_user_model()
+         self.username_field = UserModel._meta.get_field(UserModel.USERNAME_FIELD)
+         self.fields['username'].max_length = self.username_field.max_length or 254
+         if self.fields['username'].label is None:
+@@ -255,6 +263,7 @@ class PasswordResetForm(forms.Form):
+         that prevent inactive users and users with unusable passwords from
+         resetting their password.
+         """
++        UserModel = get_user_model()
+         active_users = UserModel._default_manager.filter(**{
+             '%s__iexact' % UserModel.get_email_field_name(): email,
+             'is_active': True,
+diff --git a/docs/releases/2.2.txt b/docs/releases/2.2.txt
+index a68f313..4456f1c 100644
+--- a/docs/releases/2.2.txt
++++ b/docs/releases/2.2.txt
+@@ -46,7 +46,13 @@ Minor features
+ :mod:`django.contrib.auth`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~
+ 
+-* ...
++* The forms in :mod:`django.contrib.auth.forms` can now be imported without
++  ``django.contrib.auth`` in :setting:`INSTALLED_APPS`. Forms that don't depend
++  on the built-in ``User`` model, such as
++  :class:`~django.contrib.auth.forms.AuthenticationForm` and
++  :class:`~django.contrib.auth.forms.PasswordResetForm`, work with a custom
++  :setting:`AUTH_USER_MODEL`. ``UserCreationForm`` and ``UserChangeForm`` need
++  to be subclassed with ``Meta.model`` set.
+ 
+ :mod:`django.contrib.contenttypes`
+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+diff --git a/tests/auth_tests/test_forms.py b/tests/auth_tests/test_forms.py
+index 8251387..f600710 100644
+--- a/tests/auth_tests/test_forms.py
++++ b/tests/auth_tests/test_forms.py
+@@ -1,5 +1,7 @@
+ import datetime
++import importlib
+ import re
++import sys
+ from unittest import mock
+ 
+ from django import forms
+@@ -905,6 +907,20 @@ class PasswordResetFormTest(TestDataMixin, TestCase):
+         self.assertEqual(mail.outbox[0].to, [email])
+ 
+ 
++class FormsWithoutAuthInstalledTest(SimpleTestCase):
++    def test_import_without_contrib_auth_installed(self):
++        module_name = 'django.contrib.auth.forms'
++        original = sys.modules.pop(module_name)
++        try:
++            with self.settings(INSTALLED_APPS=['django.contrib.contenttypes']):
++                module = importlib.import_module(module_name)
++                self.assertIsNone(module.User)
++                self.assertTrue(issubclass(module.AuthenticationForm, forms.Form))
++                self.assertTrue(issubclass(module.PasswordResetForm, forms.Form))
++        finally:
++            sys.modules[module_name] = original
++
++
+ class ReadOnlyPasswordHashTest(SimpleTestCase):
+ 
+     def test_bug_19349_render_with_none_value(self):

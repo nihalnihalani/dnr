@@ -443,13 +443,26 @@ export function Home() {
                 <a href={`${repo}/blob/main/reports/perf.md`}>reports/perf.md</a>).
               </div>
             </li>
+            <li data-status="proven" data-testid="home-evidence-kiro">
+              <StatusBadge tone="allow" icon="check">
+                Proven
+              </StatusBadge>
+              <div>
+                A real headless <code>kiro-cli</code> agent's write is stopped by an exit-2{' '}
+                <code>PreToolUse</code> hook under <code>--trust-all-tools</code> (spike S1,{' '}
+                <a href={`${repo}/blob/main/docs/spikes.md`}>docs/spikes.md</a>). In an exploratory agent
+                pilot on 6 real Django reverts, DNR matched both runs that re-applied a reverted change and no
+                others (<a href={`${repo}/blob/main/reports/agent-pilot/README.md`}>reports/agent-pilot</a>).
+              </div>
+            </li>
             <li data-status="pending">
               <StatusBadge tone="warn" icon="clock">
                 Pending
               </StatusBadge>
               <div>
-                A recorded live block inside a Kiro session. It waits on spike S1 and gate check 1b, which
-                need <code>kiro-cli</code> (<a href={`${repo}/blob/main/docs/spikes.md`}>docs/spikes.md</a>).
+                A recorded live DNR block on the Django demo inside a Kiro session. It waits on a maintainer
+                approving <code>dnr-43933a1dca</code> from their own terminal (
+                <a href={`${repo}/blob/main/docs/spikes.md`}>docs/spikes.md</a>).
               </div>
             </li>
           </ul>

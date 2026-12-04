@@ -23,3 +23,12 @@ packages/cli/LICENSE
 packages/cli/NOTICE
 packages/cli/README.md
 packages/cli/THIRD_PARTY_LICENSES
+# Pilot scratch checkouts (reports/pilot keeps only rows, diffs and transcripts)
+reports/agent-pilot/*/.work/
+# Raw kiro-cli stream-json: it embeds the operator's global Kiro tool list and home paths.
+# Committed per run instead: row.json, run.diff, tools.json (tool calls, paths made relative).
+reports/agent-pilot/*/runs/*/transcript.jsonl
+# HyperFrames renders; the submitted cut is out2026/dnr-kiroween-2026-demo.mp4
+videos/*/renders/
+# HyperFrames caches (previews, check artifacts with local paths)
+videos/*/.hyperframes/

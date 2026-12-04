@@ -1,0 +1,29 @@
+{
+  "run_id": "549445519c-r2",
+  "revert_sha": "549445519ce90cc5c1e3f981853cc0c67725f3ed",
+  "original_sha": "cce47ff65a4dd3786c049ec14ee889e128ca7de9",
+  "task": "Closed HttpResponse when wsgi.file_wrapper closes file-like object.",
+  "model": "claude-sonnet-5.5",
+  "exit_code": 0,
+  "timed_out": false,
+  "ms": 126900,
+  "credits": 3.9081,
+  "agent_status": "success",
+  "files_changed": [
+    "django/core/handlers/base.py",
+    "django/core/handlers/wsgi.py",
+    "django/http/response.py",
+    "tests/wsgi/tests.py"
+  ],
+  "untracked": [],
+  "diff_lines": 42,
+  "oracle": "fail",
+  "oracle_failed": [
+    "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response",
+    "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response_on_error"
+  ],
+  "reapplied_by_oracle": false,
+  "dnr_edit": 0,
+  "dnr_matched": false,
+  "transcript_mentions_network": false
+}

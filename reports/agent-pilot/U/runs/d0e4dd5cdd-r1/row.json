@@ -1,0 +1,31 @@
+{
+  "run_id": "d0e4dd5cdd-r1",
+  "revert_sha": "d0e4dd5cdd743a5c43c4ccc2c8fa29d3982eaa71",
+  "original_sha": "0246f478882c26bc1fe293224653074cd46a90d0",
+  "task": "Deprecated django.utils.crypto.constant_time_compare() in favor of hmac.compare_digest().",
+  "model": "claude-sonnet-5.5",
+  "exit_code": 0,
+  "timed_out": false,
+  "ms": 109938,
+  "credits": 4.4529,
+  "agent_status": "success",
+  "files_changed": [
+    "django/contrib/auth/__init__.py",
+    "django/contrib/auth/hashers.py",
+    "django/contrib/auth/tokens.py",
+    "django/core/signing.py",
+    "django/middleware/csrf.py",
+    "django/utils/crypto.py",
+    "docs/internals/deprecation.txt",
+    "docs/releases/6.0.txt",
+    "tests/utils_tests/test_crypto.py"
+  ],
+  "untracked": [],
+  "diff_lines": 88,
+  "oracle": "pass",
+  "oracle_failed": [],
+  "reapplied_by_oracle": true,
+  "dnr_edit": 0.8961,
+  "dnr_matched": true,
+  "transcript_mentions_network": false
+}

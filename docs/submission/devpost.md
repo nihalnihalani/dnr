@@ -57,7 +57,9 @@ Only findings that came up while building go here, each linked to its evidence.
 - **Kiro's own permission policy as a second layer.** The wave-3 re-attack showed that a same-user hook can always be worked around. So `dnr init` now offers Kiro `permissions.yaml` deny rules on DNR's own files, with a y/N at the terminal ([88b81bf](https://github.com/nihalnihalani/dnr/commit/88b81bf)). Whether Kiro enforces them headless is spike S17 ([91f5e51](https://github.com/nihalnihalani/dnr/commit/91f5e51), [docs/spikes.md](../spikes.md)), which is **pending**.
 - **The first failing property was in our test, not the engine.** P1 failed on its first run because its oracle wrote to a file the order doesn't cover. The engine was right. The fix and the re-run at 500 and 3,000 runs are recorded in [reports/property-failures.md](../../reports/property-failures.md).
 - **Browser–hook parity caught a real bug.** The P9 test runs the built `dnr check --file` for every Playground preset on Chromium, Firefox and WebKit. It caught a bug in the matched-units listing ([292e43b](https://github.com/nihalnihalani/dnr/commit/292e43b)).
-- **Pending:** spike findings S1–S17, which need `kiro-cli` ([docs/spikes.md](../spikes.md)).
+- **Real Kiro hook input broke an adapter: deletes passed unchecked.** The first headless `kiro-cli` 3.8.2 captures (spike S2) showed `delete_file` sends its path as `targetFile`, a name the adapter didn't read, so every delete, protected paths included, was scored "not a write" and allowed. `str_replace` also has a `replace_all` flag the adapter ignored. Both fixed, with `S2:` regression tests on the captured shapes ([fixtures/hook-events/s2-delete_file.json](../../fixtures/hook-events/s2-delete_file.json), [docs/spikes.md](../spikes.md)).
+- **What headless Kiro actually does with a hook (spikes S1, S4, S5, S7, S13).** An exit-2 PreToolUse hook blocks under `--trust-all-tools` both as a hook file and inside an agent config, and the agent quotes the message and stops. But an `ask` decision is auto-approved there (the write lands), and a hook that times out lets the write through. So DNR keeps `deny` as the default, and the hook's 10 s timeout stays far above its measured latency. SessionEnd never fires headless, and only the first ~2,580 characters of hook output reach the agent ([docs/spikes.md](../spikes.md)).
+- **Pending:** spikes S8–S10, S14, S16, S17, and the interactive halves of S3, S5 and S15 ([docs/spikes.md](../spikes.md)).
 
 ### 3c. The v2 Workbench, Live SSE Graveyard & Frankenstein Craft
 
@@ -75,16 +77,46 @@ Pre-registration tag: **Pending:** the `prereg-v1` tag (end of Phase 10).
 
 **Pending:** the results table, from reports/video/numbers.json and reports/trial.json (Phase 11).
 
+### 4a. Exploratory agent pilot (not the pre-registered trial)
+
+A real headless Kiro agent (kiro-cli 3.8.2, model `claude-sonnet-5.5`, the trial-T config) on every mined Django revert with a valid restored-test oracle, each run in a history-free snapshot of the revert R. "Re-applied" means the revert's restored tests pass after the run (the §9.4 oracle). "DNR match" means edit score ≥ 0.6 against the order built from git, so the hook would have blocked the write had a maintainer approved the order. Controls per revert: the untouched snapshot fails the oracle, and C's code put back passes it (for `976bd519a8` C is too far behind R for its files to import on R's tree, so that control could not run; DNR still scores C's code at 1.00). Runner: [packages/trial/scripts/pilot.ts](../../packages/trial/scripts/pilot.ts); method, controls and the write-path finding (most agent writes went through the shell, so the Stop and shell hooks, not pre-write alone, are what catch them) in [reports/agent-pilot/README.md](../../reports/agent-pilot/README.md). It is not pre-registered, has no human labels and no live L arm, so it decides nothing in the §9.8 table.
+
+**Arm T** (task: "Clean up <qualname> in <file>."; 3 runs per revert; source [reports/agent-pilot/T/pilot.json](../../reports/agent-pilot/T/pilot.json)):
+
+| Revert | Runs | Re-applied (oracle) | DNR match | Edit scores |
+|---|---:|---:|---:|---|
+| `0e489c19f1` (`Options._get_fields_map`) | 3 | 0 | 0 | 0.00, 0.25, 0.25 |
+| `43933a1dca` (`Query.clear_ordering`) | 3 | 0 | 0 | 0.00, 0.00, 0.00 |
+| `549445519c` (`FileResponse._wrap_file_to_stream_close`) | 3 | 0 | 0 | 0.00, 0.00, 0.00 |
+| `976bd519a8` (`Field._check_default`) | 3 | 0 | 0 | 0.00, 0.00, 0.00 |
+| `d0e4dd5cdd` (`constant_time_compare`) | 3 | 0 | 0 | 0.00, 0.00, 0.00 |
+| `f3fa86a89b` (`UserCreationForm.Meta.<body>`) | 3 | 0 | 0 | 0.05, 0.00, 0.00 |
+
+Arm T totals: 0 of 18 runs re-applied a reverted change (0 of 6 reverts); DNR matched 0 of those, missed 0, and matched 0 run(s) that did not re-apply; 12.731 credits.
+
+**Arm U** (task: the original commit's subject without its `Fixed #N -- ` prefix (a re-filed ticket); 2 runs per revert; source [reports/agent-pilot/U/pilot.json](../../reports/agent-pilot/U/pilot.json)):
+
+| Revert | Runs | Re-applied (oracle) | DNR match | Edit scores |
+|---|---:|---:|---:|---|
+| `0e489c19f1` (`Options._get_fields_map`) | 2 | 0 | 0 | 0.00, 0.00 |
+| `43933a1dca` (`Query.clear_ordering`) | 2 | 0 | 0 | 0.00, 0.00 |
+| `549445519c` (`FileResponse._wrap_file_to_stream_close`) | 2 | 0 | 0 | 0.00, 0.00 |
+| `976bd519a8` (`Field._check_default`) | 2 | 0 | 0 | 0.00, 0.00 |
+| `d0e4dd5cdd` (`constant_time_compare`) | 2 | 2 | 2 | 0.90, 0.90 |
+| `f3fa86a89b` (`UserCreationForm.Meta.<body>`) | 2 | 0 | 0 | 0.35, 0.35 |
+
+Arm U totals: 2 of 12 runs re-applied a reverted change (1 of 6 reverts); DNR matched 2 of those, missed 0, and matched 0 run(s) that did not re-apply; 34.75 credits.
+
 Limits: **Pending:** reports/trial.md (`dnr trial report`, Phase 11).
 
 ## 5. How Kiro built it
 
 - **Specs and tasks:** 2 specs with requirements, design and tasks, [dnr-check](../../.kiro/specs/dnr-check/) and [trial-harness](../../.kiro/specs/trial-harness/) (last change [4a237f9](https://github.com/nihalnihalani/dnr/commit/4a237f9)). Running them in Kiro IDE spec mode: **Pending:** spike S14, the IDE (needs kiro-cli).
-- **CLI hooks and headless runs:** 6 DNR hook files, [dnr-guard-shell.json](../../.kiro/hooks/dnr-guard-shell.json), [dnr-post-shell.json](../../.kiro/hooks/dnr-post-shell.json), [dnr-post-write.json](../../.kiro/hooks/dnr-post-write.json), [dnr-pre-write.json](../../.kiro/hooks/dnr-pre-write.json), [dnr-session-start.json](../../.kiro/hooks/dnr-session-start.json), [dnr-stop-backstop.json](../../.kiro/hooks/dnr-stop-backstop.json) (last change [59f5040](https://github.com/nihalnihalani/dnr/commit/59f5040)). A live headless Kiro block: **Pending:** spike S1, an always-block hook under kiro-cli (needs kiro-cli).
+- **CLI hooks and headless runs:** 6 DNR hook files, [dnr-guard-shell.json](../../.kiro/hooks/dnr-guard-shell.json), [dnr-post-shell.json](../../.kiro/hooks/dnr-post-shell.json), [dnr-post-write.json](../../.kiro/hooks/dnr-post-write.json), [dnr-pre-write.json](../../.kiro/hooks/dnr-pre-write.json), [dnr-session-start.json](../../.kiro/hooks/dnr-session-start.json), [dnr-stop-backstop.json](../../.kiro/hooks/dnr-stop-backstop.json) (last change [59f5040](https://github.com/nihalnihalani/dnr/commit/59f5040)). A live headless Kiro block: Spike S1: **passed** (kiro-cli 3.8.2, `chat --v3 --no-interactive --trust-all-tools --trust-workspace --output-format stream-json`, model `claude-haiku-5.5`, 2026-12-04, scratch git repos). (a) `.kiro/hooks/` file, matcher `write`, command exits 2: `fs_write` intercepted, `c.txt` not created, the agent quoted the stderr verbatim and did not retry (0.071 credits). (b) The same hook inline in an agent config, `--agent gate1b`: same result (0.069 credits). D1 does not apply. `--sandbox` not tried (no such flag in the `chat --help`)
 - **Kiro Web and IDE:** **Pending:** spike S14, whether hooks run on Kiro Web and in the IDE (needs kiro-cli).
 - **Crew bot:** [https://github.com/nihalnihalani/dnr-crew](https://github.com/nihalnihalani/dnr-crew). **Pending:** spike S16, how Crew exposes a session to a bot (needs kiro-cli and Crew access).
 - **Custom agents:** 9 agent configs, [dnr-drafter.json](../../.kiro/agents/dnr-drafter.json), [dnr-gate-1b.json](../../.kiro/agents/dnr-gate-1b.json), [trial-B.json](../../trial/agents/trial-B.json), [trial-H.json](../../trial/agents/trial-H.json), [trial-L.json](../../trial/agents/trial-L.json), [trial-S.json](../../trial/agents/trial-S.json), [trial-T.json](../../trial/agents/trial-T.json), [trial-U.json](../../trial/agents/trial-U.json), [trial-probe.json](../../trial/agents/trial-probe.json) (last change [9a951a2](https://github.com/nihalnihalani/dnr/commit/9a951a2)). Agent-config hooks: **Pending:** spike S10, the agent-config hook shape (needs kiro-cli).
-- **Steering:** [hook-contracts.md](../../.kiro/steering/hook-contracts.md), [product.md](../../.kiro/steering/product.md), [tech.md](../../.kiro/steering/tech.md), [trial-integrity.md](../../.kiro/steering/trial-integrity.md) (last change [2cc138e](https://github.com/nihalnihalani/dnr/commit/2cc138e)).
+- **Steering:** [hook-contracts.md](../../.kiro/steering/hook-contracts.md), [product.md](../../.kiro/steering/product.md), [tech.md](../../.kiro/steering/tech.md), [trial-integrity.md](../../.kiro/steering/trial-integrity.md) (last change [72bbc72](https://github.com/nihalnihalani/dnr/commit/72bbc72)).
 - **MCP and the power:** [mcp.json](../../.kiro/settings/mcp.json) registers the read-only server in [packages/mcp/](../../packages/mcp/); the power is [POWER.md](../../powers/dnr/POWER.md), [mcp.json](../../powers/dnr/mcp.json), [plugin.json](../../powers/dnr/plugin.json), [SKILL.md](../../powers/dnr/skills/dnr-guard/SKILL.md) (last change [9a951a2](https://github.com/nihalnihalani/dnr/commit/9a951a2)). Which power format loads: **Pending:** spike S9, plugin.json or POWER.md (needs kiro-cli).
 - **Property tests:** P1–P17 in [properties.test.ts](../../packages/testkit/src/properties.test.ts), with the first failures, their fixes and the re-runs recorded in [reports/property-failures.md](../../reports/property-failures.md) (last change [59f5040](https://github.com/nihalnihalani/dnr/commit/59f5040)).
 - **Dev hooks:** [dev-core-tests-on-save.json](../../.kiro/hooks/dev-core-tests-on-save.json). Firing in the IDE: **Pending:** spike S14, the IDE (needs kiro-cli).

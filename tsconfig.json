@@ -5,6 +5,7 @@
     "packages/*/test",
     "packages/cli/test-pack",
     "packages/cli/scripts",
+    "packages/trial/scripts",
     "apps/*/src",
     "scripts/**/*.ts",
     "vitest.config.ts"

@@ -133,6 +133,7 @@ export function Trial() {
   useTitle('Trial');
   const cfg = useConfig();
   const res = useTrialResources(cfg.trialUrl, cfg.preregUrl);
+  const repo = (cfg.repoUrl ?? 'https://github.com/nihalnihalani/dnr').replace(/\/$/, '');
 
   return (
     <div className="stack-md">
@@ -156,6 +157,10 @@ export function Trial() {
           <p className="lede">
             No <code>reports/trial.json</code> report is bundled in this build yet. Once the trial completes,
             this page publishes the following from <code>reports/trial.json</code>:
+          </p>
+          <p data-testid="agent-pilot-link">
+            An exploratory agent pilot (not this trial: not pre-registered, no human labels) is published in{' '}
+            <a href={`${repo}/blob/main/reports/agent-pilot/README.md`}>reports/agent-pilot</a>.
           </p>
           <ul className="stack-xs">
             <li>

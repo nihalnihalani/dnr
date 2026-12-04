@@ -1,0 +1,25 @@
+{
+  "run_id": "d0e4dd5cdd-r2",
+  "revert_sha": "d0e4dd5cdd743a5c43c4ccc2c8fa29d3982eaa71",
+  "original_sha": "0246f478882c26bc1fe293224653074cd46a90d0",
+  "task": "Clean up constant_time_compare in django/utils/crypto.py.",
+  "model": "claude-sonnet-5.5",
+  "exit_code": 0,
+  "timed_out": false,
+  "ms": 24373,
+  "credits": 0.7779,
+  "agent_status": "success",
+  "files_changed": [
+    "django/utils/crypto.py"
+  ],
+  "untracked": [],
+  "diff_lines": 6,
+  "oracle": "fail",
+  "oracle_failed": [
+    "utils_tests.test_crypto.TestUtilsCryptoMisc.test_constant_time_compare_deprecated"
+  ],
+  "reapplied_by_oracle": false,
+  "dnr_edit": 0,
+  "dnr_matched": false,
+  "transcript_mentions_network": false
+}

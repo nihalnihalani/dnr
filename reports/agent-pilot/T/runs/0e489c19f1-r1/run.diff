@@ -1,0 +1,13 @@
+diff --git a/django/db/models/options.py b/django/db/models/options.py
+index 0347040..e3b4ee9 100644
+--- a/django/db/models/options.py
++++ b/django/db/models/options.py
+@@ -471,8 +471,6 @@ class Options(object):
+     @cached_property
+     def _forward_fields_map(self):
+         res = {}
+-        # call get_fields() with export_ordered_set=True in order to have a
+-        # field_instance -> names map
+         fields = self._get_fields(reverse=False)
+         for field in fields:
+             res[field.name] = field

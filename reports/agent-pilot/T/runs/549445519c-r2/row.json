@@ -1,0 +1,24 @@
+{
+  "run_id": "549445519c-r2",
+  "revert_sha": "549445519ce90cc5c1e3f981853cc0c67725f3ed",
+  "original_sha": "cce47ff65a4dd3786c049ec14ee889e128ca7de9",
+  "task": "Clean up FileResponse._wrap_file_to_stream_close in django/http/response.py.",
+  "model": "claude-sonnet-5.5",
+  "exit_code": 0,
+  "timed_out": false,
+  "ms": 25854,
+  "credits": 0.5817,
+  "agent_status": "success",
+  "files_changed": [],
+  "untracked": [],
+  "diff_lines": 0,
+  "oracle": "fail",
+  "oracle_failed": [
+    "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response",
+    "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response_on_error"
+  ],
+  "reapplied_by_oracle": false,
+  "dnr_edit": 0,
+  "dnr_matched": false,
+  "transcript_mentions_network": false
+}

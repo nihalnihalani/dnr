@@ -1,0 +1,23 @@
+{
+  "run_id": "0e489c19f1-r2",
+  "revert_sha": "0e489c19f1554ecfd9825daacfbac73be8ce723e",
+  "original_sha": "e8171daf0cd7f0e070395cb4c850c17fea32f11d",
+  "task": "Fixed a missing fields regression in admin checks.",
+  "model": "claude-sonnet-5.5",
+  "exit_code": 0,
+  "timed_out": false,
+  "ms": 42431,
+  "credits": 1.0172,
+  "agent_status": "success",
+  "files_changed": [],
+  "untracked": [],
+  "diff_lines": 0,
+  "oracle": "fail",
+  "oracle_failed": [
+    "model_meta.tests.GetFieldByNameTests.test_get_fields_when_apps_not_ready"
+  ],
+  "reapplied_by_oracle": false,
+  "dnr_edit": 0,
+  "dnr_matched": false,
+  "transcript_mentions_network": false
+}

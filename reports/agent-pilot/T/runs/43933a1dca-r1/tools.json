@@ -1,0 +1,41 @@
+{
+  "run_id": "43933a1dca-r1",
+  "arm": "T",
+  "tool_calls": [
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "grep -n \"def clear_ordering\" -A 25 django/db/models/sql/query.py; git status --short | head; git log --oneline | head -3",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Replace in File",
+      "kind": "edit",
+      "input": {
+        "path": "django/db/models/sql/query.py",
+        "oldStr": "        Remove any ordering settings if the current query allows it without\n        side effects, set 'force' to True to clear the ordering regardless.\n        If 'clear_default' is True, there will be no ordering in the resulting\n        query (not even the model's default).\n        \"\"\"",
+        "newStr": "        Remove any explicit ordering from the query.\n\n        Ordering is left untouched when clearing it would change the results,\n        i.e. when the query is sliced, uses distinct fields, or uses\n        select_for_update(). Set 'force' to True to clear it regardless.\n\n        If 'clear_default' is True, also disable the model's default ordering\n        (Meta.ordering), so the resulting query has no ordering at all.\n        \"\"\""
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "git diff --stat; python -c \"import ast,sys;ast.parse(open('django/db/models/sql/query.py').read())\" && echo ok",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "git diff",
+        "run_in_background": false
+      }
+    }
+  ],
+  "final_text": "The diff stat shows more than I expected, so I'll check it.\nI rewrote the docstring of `Query.clear_ordering` in `django/db/models/sql/query.py`. I didn't run any tests. Python isn't installed here, so I couldn't check that the file still parses, but the diff only touches the docstring.\n\nThe function body and signature were already tidy, so I left them alone. The old docstring ran the two parameters together and didn't say when ordering is left in place. The new one covers:\n- **When it skips clearing:** the query is sliced, uses distinct fields, or uses `select_for_update()`.\n- **`force`:** clears the ordering anyway.\n- **`clear_default`:** also turns off the model's default ordering (`Meta.ordering`).",
+  "status": "success"
+}

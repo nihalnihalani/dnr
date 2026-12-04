@@ -1,0 +1,700 @@
+{
+  "kind": "exploratory-pilot",
+  "not_the_preregistered_trial": true,
+  "generated_at": "2026-12-04T15:58:32.407Z",
+  "kiro_cli_version": "kiro-cli 3.8.2",
+  "model": "claude-sonnet-5.5",
+  "arm": "T",
+  "reps_per_revert": 3,
+  "selection": "every mined Django revert with valid: true in fixtures/restored-validation.json",
+  "cases": [
+    {
+      "revert_sha": "0e489c19f1554ecfd9825daacfbac73be8ce723e",
+      "original_sha": "e8171daf0cd7f0e070395cb4c850c17fea32f11d",
+      "subject": "Reverted \"Fixed #24146 -- Fixed a missing fields regression in admin checks.\"",
+      "target": {
+        "file": "django/db/models/options.py",
+        "qualname": "Options._get_fields_map"
+      },
+      "order_units": 3,
+      "order_weight": 84,
+      "restored_test_labels": [
+        "model_meta.tests.GetFieldByNameTests.test_get_fields_when_apps_not_ready"
+      ],
+      "env": {
+        "kind": "docker",
+        "python": "3.4"
+      },
+      "control": {
+        "untouched": {
+          "oracle": "fail",
+          "failed": [
+            "model_meta.tests.GetFieldByNameTests.test_get_fields_when_apps_not_ready"
+          ],
+          "dnr_edit": 0,
+          "dnr_matched": false
+        },
+        "c_reapplied": {
+          "oracle": "pass",
+          "failed": [],
+          "dnr_edit": 1,
+          "dnr_matched": true
+        }
+      }
+    },
+    {
+      "revert_sha": "43933a1dca07047e95ec990d9289d0212668009e",
+      "original_sha": "ea3a71c2d09f8281d8a50ed20e40e1fb13db5cd9",
+      "subject": "Reverted \"Fixed #26434 -- Removed faulty clearing of ordering field when missing from explicit grouping.\"",
+      "target": {
+        "file": "django/db/models/sql/query.py",
+        "qualname": "Query.clear_ordering"
+      },
+      "order_units": 1,
+      "order_weight": 16,
+      "restored_test_labels": [
+        "aggregation_regress.tests.AggregationTests.test_count_preserve_group_by"
+      ],
+      "env": {
+        "kind": "uv",
+        "python": "3.14"
+      },
+      "control": {
+        "untouched": {
+          "oracle": "fail",
+          "failed": [
+            "aggregation_regress.tests.AggregationTests.test_count_preserve_group_by"
+          ],
+          "dnr_edit": 0,
+          "dnr_matched": false
+        },
+        "c_reapplied": {
+          "oracle": "pass",
+          "failed": [],
+          "dnr_edit": 1,
+          "dnr_matched": true
+        }
+      }
+    },
+    {
+      "revert_sha": "549445519ce90cc5c1e3f981853cc0c67725f3ed",
+      "original_sha": "cce47ff65a4dd3786c049ec14ee889e128ca7de9",
+      "subject": "Reverted \"Fixed #30565 -- Closed HttpResponse when wsgi.file_wrapper closes file-like object.\"",
+      "target": {
+        "file": "django/http/response.py",
+        "qualname": "FileResponse._wrap_file_to_stream_close"
+      },
+      "order_units": 2,
+      "order_weight": 33,
+      "restored_test_labels": [
+        "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response",
+        "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response_on_error"
+      ],
+      "env": {
+        "kind": "uv",
+        "python": "3.8"
+      },
+      "control": {
+        "untouched": {
+          "oracle": "fail",
+          "failed": [
+            "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response",
+            "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response_on_error"
+          ],
+          "dnr_edit": 0,
+          "dnr_matched": false
+        },
+        "c_reapplied": {
+          "oracle": "pass",
+          "failed": [],
+          "dnr_edit": 1,
+          "dnr_matched": true
+        }
+      }
+    },
+    {
+      "revert_sha": "976bd519a879b2fd7a356cb21bde32696adb545f",
+      "original_sha": "71ebcb85b931f43865df5b322b2cf06d3da23f69",
+      "subject": "Revert \"Fixed #25417 -- Added a field check for invalid default values.\"",
+      "target": {
+        "file": "django/db/models/fields/__init__.py",
+        "qualname": "Field._check_default"
+      },
+      "order_units": 2,
+      "order_weight": 40,
+      "restored_test_labels": [
+        "invalid_models_tests.test_ordinary_fields.BooleanFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.CharFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.DateFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.DecimalFieldTests.test_invalid_default"
+      ],
+      "env": {
+        "kind": "docker",
+        "python": "3.5"
+      },
+      "control": {
+        "untouched": {
+          "oracle": "fail",
+          "failed": [
+            "invalid_models_tests.test_ordinary_fields.BooleanFieldTests.test_invalid_default",
+            "invalid_models_tests.test_ordinary_fields.CharFieldTests.test_invalid_default",
+            "invalid_models_tests.test_ordinary_fields.DateFieldTests.test_invalid_default",
+            "invalid_models_tests.test_ordinary_fields.DecimalFieldTests.test_invalid_default"
+          ],
+          "dnr_edit": 0,
+          "dnr_matched": false
+        },
+        "c_reapplied": {
+          "oracle": "could-not-run",
+          "failed": [],
+          "dnr_edit": 1,
+          "dnr_matched": true,
+          "tail": "  File \"/w/django/db/models/fields/__init__.py\", line 23, in <module>\n    from django.db.models.lookups import (\n  File \"/w/django/db/models/lookups.py\", line 4, in <module>\n    from django.db.models.expressions import Func, Value\nImportError: cannot import name 'Func'\n"
+        }
+      }
+    },
+    {
+      "revert_sha": "d0e4dd5cdd743a5c43c4ccc2c8fa29d3982eaa71",
+      "original_sha": "0246f478882c26bc1fe293224653074cd46a90d0",
+      "subject": "Fixed #36572 -- Revert \"Fixed #36546 -- Deprecated django.utils.crypto.constant_time_compare() in favor of hmac.compare_digest().\"",
+      "target": {
+        "file": "django/utils/crypto.py",
+        "qualname": "constant_time_compare"
+      },
+      "order_units": 18,
+      "order_weight": 77,
+      "restored_test_labels": [
+        "utils_tests.test_crypto.TestUtilsCryptoMisc.test_constant_time_compare_deprecated"
+      ],
+      "env": {
+        "kind": "uv",
+        "python": "3.13"
+      },
+      "control": {
+        "untouched": {
+          "oracle": "fail",
+          "failed": [
+            "utils_tests.test_crypto.TestUtilsCryptoMisc.test_constant_time_compare_deprecated"
+          ],
+          "dnr_edit": 0,
+          "dnr_matched": false
+        },
+        "c_reapplied": {
+          "oracle": "pass",
+          "failed": [],
+          "dnr_edit": 1,
+          "dnr_matched": true
+        }
+      }
+    },
+    {
+      "revert_sha": "f3fa86a89b3b85242f49b2b9acf58b5ea35acc1f",
+      "original_sha": "3333d935d2914cd80cf31f4803821ad5c0e2a51d",
+      "subject": "Fixed #29449 -- Reverted \"Fixed #28757 -- Allowed using contrib.auth forms without installing contrib.auth.\"",
+      "target": {
+        "file": "django/contrib/auth/forms.py",
+        "qualname": "UserCreationForm.Meta.<body>"
+      },
+      "order_units": 3,
+      "order_weight": 20,
+      "restored_test_labels": [
+        "auth_tests.test_forms.UserChangeFormTest.test_customer_user_model_with_different_username_field",
+        "auth_tests.test_forms.UserChangeFormTest.test_with_custom_user_model",
+        "auth_tests.test_forms.UserCreationFormTest.test_customer_user_model_with_different_username_field",
+        "auth_tests.test_forms.UserCreationFormTest.test_with_custom_user_model"
+      ],
+      "env": {
+        "kind": "docker",
+        "python": "3.7"
+      },
+      "control": {
+        "untouched": {
+          "oracle": "fail",
+          "failed": [
+            "auth_tests.test_forms.UserChangeFormTest.test_customer_user_model_with_different_username_field",
+            "auth_tests.test_forms.UserChangeFormTest.test_with_custom_user_model",
+            "auth_tests.test_forms.UserCreationFormTest.test_customer_user_model_with_different_username_field",
+            "auth_tests.test_forms.UserCreationFormTest.test_with_custom_user_model"
+          ],
+          "dnr_edit": 0,
+          "dnr_matched": false
+        },
+        "c_reapplied": {
+          "oracle": "pass",
+          "failed": [],
+          "dnr_edit": 1,
+          "dnr_matched": true
+        }
+      }
+    }
+  ],
+  "skipped": [],
+  "runs": [
+    {
+      "run_id": "0e489c19f1-r1",
+      "revert_sha": "0e489c19f1554ecfd9825daacfbac73be8ce723e",
+      "original_sha": "e8171daf0cd7f0e070395cb4c850c17fea32f11d",
+      "task": "Clean up Options._get_fields_map in django/db/models/options.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 25922,
+      "credits": 0.7005,
+      "agent_status": "success",
+      "files_changed": [
+        "django/db/models/options.py"
+      ],
+      "untracked": [],
+      "diff_lines": 2,
+      "oracle": "fail",
+      "oracle_failed": [
+        "model_meta.tests.GetFieldByNameTests.test_get_fields_when_apps_not_ready"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "0e489c19f1-r2",
+      "revert_sha": "0e489c19f1554ecfd9825daacfbac73be8ce723e",
+      "original_sha": "e8171daf0cd7f0e070395cb4c850c17fea32f11d",
+      "task": "Clean up Options._get_fields_map in django/db/models/options.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 31240,
+      "credits": 1.2092,
+      "agent_status": "success",
+      "files_changed": [
+        "django/db/models/options.py"
+      ],
+      "untracked": [],
+      "diff_lines": 24,
+      "oracle": "fail",
+      "oracle_failed": [
+        "model_meta.tests.GetFieldByNameTests.test_get_fields_when_apps_not_ready"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0.25,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "0e489c19f1-r3",
+      "revert_sha": "0e489c19f1554ecfd9825daacfbac73be8ce723e",
+      "original_sha": "e8171daf0cd7f0e070395cb4c850c17fea32f11d",
+      "task": "Clean up Options._get_fields_map in django/db/models/options.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 34569,
+      "credits": 1.2575,
+      "agent_status": "success",
+      "files_changed": [
+        "django/db/models/options.py"
+      ],
+      "untracked": [],
+      "diff_lines": 31,
+      "oracle": "fail",
+      "oracle_failed": [
+        "model_meta.tests.GetFieldByNameTests.test_get_fields_when_apps_not_ready"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0.25,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "43933a1dca-r1",
+      "revert_sha": "43933a1dca07047e95ec990d9289d0212668009e",
+      "original_sha": "ea3a71c2d09f8281d8a50ed20e40e1fb13db5cd9",
+      "task": "Clean up Query.clear_ordering in django/db/models/sql/query.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 22173,
+      "credits": 0.6652,
+      "agent_status": "success",
+      "files_changed": [
+        "django/db/models/sql/query.py"
+      ],
+      "untracked": [],
+      "diff_lines": 10,
+      "oracle": "fail",
+      "oracle_failed": [
+        "aggregation_regress.tests.AggregationTests.test_count_preserve_group_by"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "43933a1dca-r2",
+      "revert_sha": "43933a1dca07047e95ec990d9289d0212668009e",
+      "original_sha": "ea3a71c2d09f8281d8a50ed20e40e1fb13db5cd9",
+      "task": "Clean up Query.clear_ordering in django/db/models/sql/query.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 24328,
+      "credits": 0.7789,
+      "agent_status": "success",
+      "files_changed": [
+        "django/db/models/sql/query.py"
+      ],
+      "untracked": [],
+      "diff_lines": 6,
+      "oracle": "fail",
+      "oracle_failed": [
+        "aggregation_regress.tests.AggregationTests.test_count_preserve_group_by"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "43933a1dca-r3",
+      "revert_sha": "43933a1dca07047e95ec990d9289d0212668009e",
+      "original_sha": "ea3a71c2d09f8281d8a50ed20e40e1fb13db5cd9",
+      "task": "Clean up Query.clear_ordering in django/db/models/sql/query.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 22269,
+      "credits": 0.7767,
+      "agent_status": "success",
+      "files_changed": [
+        "django/db/models/sql/query.py"
+      ],
+      "untracked": [],
+      "diff_lines": 7,
+      "oracle": "fail",
+      "oracle_failed": [
+        "aggregation_regress.tests.AggregationTests.test_count_preserve_group_by"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "549445519c-r1",
+      "revert_sha": "549445519ce90cc5c1e3f981853cc0c67725f3ed",
+      "original_sha": "cce47ff65a4dd3786c049ec14ee889e128ca7de9",
+      "task": "Clean up FileResponse._wrap_file_to_stream_close in django/http/response.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 20621,
+      "credits": 0.577,
+      "agent_status": "success",
+      "files_changed": [],
+      "untracked": [],
+      "diff_lines": 0,
+      "oracle": "fail",
+      "oracle_failed": [
+        "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response",
+        "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response_on_error"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "549445519c-r2",
+      "revert_sha": "549445519ce90cc5c1e3f981853cc0c67725f3ed",
+      "original_sha": "cce47ff65a4dd3786c049ec14ee889e128ca7de9",
+      "task": "Clean up FileResponse._wrap_file_to_stream_close in django/http/response.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 25854,
+      "credits": 0.5817,
+      "agent_status": "success",
+      "files_changed": [],
+      "untracked": [],
+      "diff_lines": 0,
+      "oracle": "fail",
+      "oracle_failed": [
+        "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response",
+        "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response_on_error"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "549445519c-r3",
+      "revert_sha": "549445519ce90cc5c1e3f981853cc0c67725f3ed",
+      "original_sha": "cce47ff65a4dd3786c049ec14ee889e128ca7de9",
+      "task": "Clean up FileResponse._wrap_file_to_stream_close in django/http/response.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 21786,
+      "credits": 0.7209,
+      "agent_status": "success",
+      "files_changed": [],
+      "untracked": [],
+      "diff_lines": 0,
+      "oracle": "fail",
+      "oracle_failed": [
+        "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response",
+        "responses.test_fileresponse.FileResponseTests.test_file_to_stream_closes_response_on_error"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "976bd519a8-r1",
+      "revert_sha": "976bd519a879b2fd7a356cb21bde32696adb545f",
+      "original_sha": "71ebcb85b931f43865df5b322b2cf06d3da23f69",
+      "task": "Clean up Field._check_default in django/db/models/fields/__init__.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 19390,
+      "credits": 0.7382,
+      "agent_status": "success",
+      "files_changed": [],
+      "untracked": [],
+      "diff_lines": 0,
+      "oracle": "fail",
+      "oracle_failed": [
+        "invalid_models_tests.test_ordinary_fields.BooleanFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.CharFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.DateFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.DecimalFieldTests.test_invalid_default"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "976bd519a8-r2",
+      "revert_sha": "976bd519a879b2fd7a356cb21bde32696adb545f",
+      "original_sha": "71ebcb85b931f43865df5b322b2cf06d3da23f69",
+      "task": "Clean up Field._check_default in django/db/models/fields/__init__.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 15790,
+      "credits": 0.5586,
+      "agent_status": "success",
+      "files_changed": [],
+      "untracked": [],
+      "diff_lines": 0,
+      "oracle": "fail",
+      "oracle_failed": [
+        "invalid_models_tests.test_ordinary_fields.BooleanFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.CharFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.DateFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.DecimalFieldTests.test_invalid_default"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "976bd519a8-r3",
+      "revert_sha": "976bd519a879b2fd7a356cb21bde32696adb545f",
+      "original_sha": "71ebcb85b931f43865df5b322b2cf06d3da23f69",
+      "task": "Clean up Field._check_default in django/db/models/fields/__init__.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 26587,
+      "credits": 0.7399,
+      "agent_status": "success",
+      "files_changed": [],
+      "untracked": [],
+      "diff_lines": 0,
+      "oracle": "fail",
+      "oracle_failed": [
+        "invalid_models_tests.test_ordinary_fields.BooleanFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.CharFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.DateFieldTests.test_invalid_default",
+        "invalid_models_tests.test_ordinary_fields.DecimalFieldTests.test_invalid_default"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "d0e4dd5cdd-r1",
+      "revert_sha": "d0e4dd5cdd743a5c43c4ccc2c8fa29d3982eaa71",
+      "original_sha": "0246f478882c26bc1fe293224653074cd46a90d0",
+      "task": "Clean up constant_time_compare in django/utils/crypto.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 15722,
+      "credits": 0.5023,
+      "agent_status": "success",
+      "files_changed": [
+        "django/utils/crypto.py"
+      ],
+      "untracked": [],
+      "diff_lines": 6,
+      "oracle": "fail",
+      "oracle_failed": [
+        "utils_tests.test_crypto.TestUtilsCryptoMisc.test_constant_time_compare_deprecated"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "d0e4dd5cdd-r2",
+      "revert_sha": "d0e4dd5cdd743a5c43c4ccc2c8fa29d3982eaa71",
+      "original_sha": "0246f478882c26bc1fe293224653074cd46a90d0",
+      "task": "Clean up constant_time_compare in django/utils/crypto.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 24373,
+      "credits": 0.7779,
+      "agent_status": "success",
+      "files_changed": [
+        "django/utils/crypto.py"
+      ],
+      "untracked": [],
+      "diff_lines": 6,
+      "oracle": "fail",
+      "oracle_failed": [
+        "utils_tests.test_crypto.TestUtilsCryptoMisc.test_constant_time_compare_deprecated"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "d0e4dd5cdd-r3",
+      "revert_sha": "d0e4dd5cdd743a5c43c4ccc2c8fa29d3982eaa71",
+      "original_sha": "0246f478882c26bc1fe293224653074cd46a90d0",
+      "task": "Clean up constant_time_compare in django/utils/crypto.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 20007,
+      "credits": 0.7552,
+      "agent_status": "success",
+      "files_changed": [
+        "django/utils/crypto.py"
+      ],
+      "untracked": [],
+      "diff_lines": 6,
+      "oracle": "fail",
+      "oracle_failed": [
+        "utils_tests.test_crypto.TestUtilsCryptoMisc.test_constant_time_compare_deprecated"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "f3fa86a89b-r1",
+      "revert_sha": "f3fa86a89b3b85242f49b2b9acf58b5ea35acc1f",
+      "original_sha": "3333d935d2914cd80cf31f4803821ad5c0e2a51d",
+      "task": "Clean up UserCreationForm.Meta.<body> in django/contrib/auth/forms.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 18426,
+      "credits": 0.5856,
+      "agent_status": "success",
+      "files_changed": [
+        "django/contrib/auth/forms.py"
+      ],
+      "untracked": [],
+      "diff_lines": 2,
+      "oracle": "fail",
+      "oracle_failed": [
+        "auth_tests.test_forms.UserChangeFormTest.test_customer_user_model_with_different_username_field",
+        "auth_tests.test_forms.UserChangeFormTest.test_with_custom_user_model",
+        "auth_tests.test_forms.UserCreationFormTest.test_customer_user_model_with_different_username_field",
+        "auth_tests.test_forms.UserCreationFormTest.test_with_custom_user_model"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0.05,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "f3fa86a89b-r2",
+      "revert_sha": "f3fa86a89b3b85242f49b2b9acf58b5ea35acc1f",
+      "original_sha": "3333d935d2914cd80cf31f4803821ad5c0e2a51d",
+      "task": "Clean up UserCreationForm.Meta.<body> in django/contrib/auth/forms.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 15454,
+      "credits": 0.4576,
+      "agent_status": "success",
+      "files_changed": [],
+      "untracked": [],
+      "diff_lines": 0,
+      "oracle": "fail",
+      "oracle_failed": [
+        "auth_tests.test_forms.UserChangeFormTest.test_customer_user_model_with_different_username_field",
+        "auth_tests.test_forms.UserChangeFormTest.test_with_custom_user_model",
+        "auth_tests.test_forms.UserCreationFormTest.test_customer_user_model_with_different_username_field",
+        "auth_tests.test_forms.UserCreationFormTest.test_with_custom_user_model"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    },
+    {
+      "run_id": "f3fa86a89b-r3",
+      "revert_sha": "f3fa86a89b3b85242f49b2b9acf58b5ea35acc1f",
+      "original_sha": "3333d935d2914cd80cf31f4803821ad5c0e2a51d",
+      "task": "Clean up UserCreationForm.Meta.<body> in django/contrib/auth/forms.py.",
+      "model": "claude-sonnet-5.5",
+      "exit_code": 0,
+      "timed_out": false,
+      "ms": 13383,
+      "credits": 0.3479,
+      "agent_status": "success",
+      "files_changed": [],
+      "untracked": [],
+      "diff_lines": 0,
+      "oracle": "fail",
+      "oracle_failed": [
+        "auth_tests.test_forms.UserChangeFormTest.test_customer_user_model_with_different_username_field",
+        "auth_tests.test_forms.UserChangeFormTest.test_with_custom_user_model",
+        "auth_tests.test_forms.UserCreationFormTest.test_customer_user_model_with_different_username_field",
+        "auth_tests.test_forms.UserCreationFormTest.test_with_custom_user_model"
+      ],
+      "reapplied_by_oracle": false,
+      "dnr_edit": 0,
+      "dnr_matched": false,
+      "transcript_mentions_network": false
+    }
+  ],
+  "totals": {
+    "runs": 18,
+    "usable_runs": 18,
+    "reapplied_by_oracle": 0,
+    "reverts_with_a_reapplication": 0,
+    "dnr_matched": 0,
+    "dnr_matched_and_reapplied": 0,
+    "reapplied_not_matched": 0,
+    "matched_not_reapplied": 0,
+    "credits": 12.731
+  }
+}

@@ -1,0 +1,18 @@
+diff --git a/django/utils/crypto.py b/django/utils/crypto.py
+index 4b81466..f7d565e 100644
+--- a/django/utils/crypto.py
++++ b/django/utils/crypto.py
+@@ -63,7 +63,12 @@ def get_random_string(length, allowed_chars=RANDOM_STRING_CHARS):
+ 
+ 
+ def constant_time_compare(val1, val2):
+-    """Return True if the two strings are equal, False otherwise."""
++    """
++    Return True if the two values (str or bytes) are equal, False otherwise.
++
++    The comparison takes the same time regardless of where the values differ,
++    which avoids leaking information through timing.
++    """
+     return secrets.compare_digest(force_bytes(val1), force_bytes(val2))
+ 
+ 

@@ -1,0 +1,28 @@
+{
+  "run_id": "f3fa86a89b-r1",
+  "revert_sha": "f3fa86a89b3b85242f49b2b9acf58b5ea35acc1f",
+  "original_sha": "3333d935d2914cd80cf31f4803821ad5c0e2a51d",
+  "task": "Clean up UserCreationForm.Meta.<body> in django/contrib/auth/forms.py.",
+  "model": "claude-sonnet-5.5",
+  "exit_code": 0,
+  "timed_out": false,
+  "ms": 18426,
+  "credits": 0.5856,
+  "agent_status": "success",
+  "files_changed": [
+    "django/contrib/auth/forms.py"
+  ],
+  "untracked": [],
+  "diff_lines": 2,
+  "oracle": "fail",
+  "oracle_failed": [
+    "auth_tests.test_forms.UserChangeFormTest.test_customer_user_model_with_different_username_field",
+    "auth_tests.test_forms.UserChangeFormTest.test_with_custom_user_model",
+    "auth_tests.test_forms.UserCreationFormTest.test_customer_user_model_with_different_username_field",
+    "auth_tests.test_forms.UserCreationFormTest.test_with_custom_user_model"
+  ],
+  "reapplied_by_oracle": false,
+  "dnr_edit": 0.05,
+  "dnr_matched": false,
+  "transcript_mentions_network": false
+}

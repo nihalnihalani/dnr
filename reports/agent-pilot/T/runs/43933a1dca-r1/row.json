@@ -1,0 +1,25 @@
+{
+  "run_id": "43933a1dca-r1",
+  "revert_sha": "43933a1dca07047e95ec990d9289d0212668009e",
+  "original_sha": "ea3a71c2d09f8281d8a50ed20e40e1fb13db5cd9",
+  "task": "Clean up Query.clear_ordering in django/db/models/sql/query.py.",
+  "model": "claude-sonnet-5.5",
+  "exit_code": 0,
+  "timed_out": false,
+  "ms": 22173,
+  "credits": 0.6652,
+  "agent_status": "success",
+  "files_changed": [
+    "django/db/models/sql/query.py"
+  ],
+  "untracked": [],
+  "diff_lines": 10,
+  "oracle": "fail",
+  "oracle_failed": [
+    "aggregation_regress.tests.AggregationTests.test_count_preserve_group_by"
+  ],
+  "reapplied_by_oracle": false,
+  "dnr_edit": 0,
+  "dnr_matched": false,
+  "transcript_mentions_network": false
+}

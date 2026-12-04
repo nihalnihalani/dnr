@@ -1,0 +1,17 @@
+diff --git a/django/db/models/sql/query.py b/django/db/models/sql/query.py
+index 84950d4..87ab948 100644
+--- a/django/db/models/sql/query.py
++++ b/django/db/models/sql/query.py
+@@ -2341,9 +2341,9 @@ class Query(BaseExpression):
+     def clear_ordering(self, force=False, clear_default=True):
+         """
+         Remove any ordering settings if the current query allows it without
+-        side effects, set 'force' to True to clear the ordering regardless.
+-        If 'clear_default' is True, there will be no ordering in the resulting
+-        query (not even the model's default).
++        side effects. Set 'force' to True to clear the ordering regardless.
++        If 'clear_default' is True, the model's default ordering is also
++        disabled, so the resulting query has no ordering at all.
+         """
+         if not force and (
+             self.is_sliced or self.distinct_fields or self.select_for_update

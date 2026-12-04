@@ -1,0 +1,13 @@
+diff --git a/django/contrib/auth/forms.py b/django/contrib/auth/forms.py
+index dda6a07..3e4e1b2 100644
+--- a/django/contrib/auth/forms.py
++++ b/django/contrib/auth/forms.py
+@@ -84,7 +84,7 @@ class UserCreationForm(forms.ModelForm):
+ 
+     class Meta:
+         model = User
+-        fields = ("username",)
++        fields = ('username',)
+         field_classes = {'username': UsernameField}
+ 
+     def __init__(self, *args, **kwargs):

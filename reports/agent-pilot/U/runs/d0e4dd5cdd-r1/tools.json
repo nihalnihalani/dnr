@@ -1,0 +1,182 @@
+{
+  "run_id": "d0e4dd5cdd-r1",
+  "arm": "U",
+  "tool_calls": [
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "git status --short | head; git log --oneline | head -3; grep -rn \"constant_time_compare\" --include=\"*\" . 2>/dev/null | grep -v \"^./.git/\" | head -50",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "cat django/utils/crypto.py; cat tests/utils_tests/test_crypto.py | head -30; ls docs/internals/deprecation.txt; grep -n \"^\\.\\. _deprecated-features\\|^[0-9]\\.[0-9]*$\" docs/internals/deprecation.txt | head -5; ls docs/releases | sort -V | tail -4; grep -n \"RemovedIn\" django/utils/deprecation.py; grep -n \"version\\|VERSION\" django/__init__.py | head -3; ls .kiro",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "sed -n 1,60p docs/internals/deprecation.txt; grep -n \"crypto\\|constant_time\" -r docs | head -20; grep -n \"^Features deprecated\\|^Miscellaneous\\|^\\`\\`django\\|^\\.\\. _deprecated\\|^---\\|^===\\|^~~~\" docs/releases/6.0.txt | tail -30",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "sed -n 498,575p docs/releases/6.0.txt; grep -n \"RemovedInDjango70Warning\" -r django | head -5; grep -n \"^Miscellaneous\\|^---\" docs/internals/deprecation.txt | head -4",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "sed -n 56,90p docs/internals/deprecation.txt; grep -rn \"constant_time_compare\\|secrets.compare_digest\\|compare_digest\" django docs tests --include=* -l | head",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "sed -n 145,158p django/middleware/csrf.py; sed -n 200,216p django/core/signing.py; sed -n 170,185p django/contrib/auth/__init__.py; sed -n 215,226p django/contrib/auth/__init__.py; sed -n 318,340p django/contrib/auth/__init__.py; sed -n 362,380p django/contrib/auth/__init__.py; sed -n 60,80p django/contrib/auth/tokens.py; for l in 352 536 631 684; do sed -n \"$((l-3)),${l}p\" django/contrib/auth/hashers.py; done; sed -n 10,25p django/contrib/auth/hashers.py",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "grep -n \"_does_token_match\\|def _check_token_format\\|invalid_token_chars_re\\|_check_token_format\" django/middleware/csrf.py; sed -n 120,142p django/middleware/csrf.py; sed -n 1,25p django/middleware/csrf.py",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "python - <<'EOF'\nimport re\ndef edit(path, subs):\n    s = open(path).read()\n    for a, b in subs:\n        assert a in s, (path, a)\n        s = s.replace(a, b)\n    open(path, \"w\").write(s)\n\n# crypto.py\nedit(\"django/utils/crypto.py\", [\n(\"import secrets\\n\\nfrom django.conf import settings\\nfrom django.utils.encoding import force_bytes\\n\",\n \"import secrets\\nimport warnings\\n\\nfrom django.conf import settings\\nfrom django.utils.deprecation import RemovedInDjango70Warning\\nfrom django.utils.encoding import force_bytes\\n\"),\n('''    \"\"\"Return True if the two strings are equal, False otherwise.\"\"\"\n    return secrets.compare_digest(''',\n'''    \"\"\"Return True if the two strings are equal, False otherwise.\"\"\"\n    warnings.warn(\n        \"constant_time_compare() is deprecated. Use hmac.compare_digest() instead.\",\n        RemovedInDjango70Warning,\n        stacklevel=2,\n    )\n    return secrets.compare_digest('''),\n])\n\n# csrf\nedit(\"django/middleware/csrf.py\", [\n(\"import logging\\nimport string\\n\", \"import hmac\\nimport logging\\nimport string\\n\"),\n(\"from django.utils.crypto import constant_time_compare, get_random_string\", \"from django.utils.crypto import get_random_string\"),\n(\"return constant_time_compare(request_csrf_token, csrf_secret)\", \"return hmac.compare_digest(request_csrf_token, csrf_secret)\"),\n])\nEOF\nsed -n 36,50p django/core/signing.py; sed -n 1,20p django/contrib/auth/__init__.py; sed -n 1,10p django/contrib/auth/tokens.py",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Replace in File",
+      "kind": "edit",
+      "input": {
+        "path": "django/utils/crypto.py",
+        "oldStr": "import secrets\n\nfrom django.conf import settings\nfrom django.utils.encoding import force_bytes",
+        "newStr": "import secrets\nimport warnings\n\nfrom django.conf import settings\nfrom django.utils.deprecation import RemovedInDjango70Warning\nfrom django.utils.encoding import force_bytes"
+      }
+    },
+    {
+      "title": "Replace in File",
+      "kind": "edit",
+      "input": {
+        "path": "django/utils/crypto.py",
+        "oldStr": "    \"\"\"Return True if the two strings are equal, False otherwise.\"\"\"\n",
+        "newStr": "    \"\"\"Return True if the two strings are equal, False otherwise.\"\"\"\n    warnings.warn(\n        \"constant_time_compare() is deprecated. Use hmac.compare_digest() instead.\",\n        RemovedInDjango70Warning,\n        stacklevel=2,\n    )\n"
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "set -e\n# csrf\nsed -i '' 's/^import logging$/import hmac\\nimport logging/' django/middleware/csrf.py\nsed -i '' 's/^from django.utils.crypto import constant_time_compare, get_random_string$/from django.utils.crypto import get_random_string/' django/middleware/csrf.py\nsed -i '' 's/return constant_time_compare(request_csrf_token, csrf_secret)/return hmac.compare_digest(request_csrf_token, csrf_secret)/' django/middleware/csrf.py\n# signing\nsed -i '' 's/^import datetime$/import datetime\\nimport hmac/' django/core/signing.py\nsed -i '' 's/^from django.utils.crypto import constant_time_compare, salted_hmac$/from django.utils.crypto import salted_hmac/' django/core/signing.py\nsed -i '' 's/if constant_time_compare(sig, self.signature(value, key)):/if hmac.compare_digest(\\n                force_bytes(sig), force_bytes(self.signature(value, key))\\n            ):/' django/core/signing.py\ngit diff django/middleware django/core",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "set -e\nf=django/contrib/auth/__init__.py\nsed -i '' 's/^import inspect$/import hmac\\nimport inspect/' $f\nsed -i '' '/^from django.utils.crypto import constant_time_compare$/d' $f\nsed -i '' 's/^from django.utils.deprecation import RemovedInDjango61Warning$/from django.utils.deprecation import RemovedInDjango61Warning\\nfrom django.utils.encoding import force_bytes/' $f\ngrep -n \"constant_time_compare\" $f",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "set -e\nf=django/contrib/auth/__init__.py\nperl -0pi -e '\ns/not constant_time_compare\\(\\n(\\s+)request\\.session\\.get\\(HASH_SESSION_KEY, \"\"\\), session_auth_hash\\n/not hmac.compare_digest(\\n$1force_bytes(request.session.get(HASH_SESSION_KEY, \"\")),\\n$1force_bytes(session_auth_hash),\\n/g;\ns/not constant_time_compare\\(\\n(\\s+)await request\\.session\\.aget\\(HASH_SESSION_KEY, \"\"\\),\\n\\s+session_auth_hash,\\n/not hmac.compare_digest(\\n$1force_bytes(await request.session.aget(HASH_SESSION_KEY, \"\")),\\n$1force_bytes(session_auth_hash),\\n/g;\ns/session_hash_verified = constant_time_compare\\(\\n(\\s+)session_hash, session_auth_hash\\n/session_hash_verified = hmac.compare_digest(\\n$1force_bytes(session_hash), force_bytes(session_auth_hash)\\n/g;\ns/constant_time_compare\\(session_hash, fallback_auth_hash\\)/hmac.compare_digest(\\n                            force_bytes(session_hash), force_bytes(fallback_auth_hash)\\n                        )/g;\n' $f\nf=django/contrib/auth/tokens.py\nperl -0pi -e '\ns/from django.utils.crypto import constant_time_compare, salted_hmac\\n/from django.utils.crypto import salted_hmac\\nfrom django.utils.encoding import force_bytes\\n/;\ns/^from datetime import datetime\\n/import hmac\\nfrom datetime import datetime\\n/;\ns/if constant_time_compare\\(\\n(\\s+)self\\._make_token_with_timestamp\\(user, ts, secret\\),\\n\\s+token,\\n/if hmac.compare_digest(\\n$1force_bytes(self._make_token_with_timestamp(user, ts, secret)),\\n$1force_bytes(token),\\n/;\n' $f\nf=django/contrib/auth/hashers.py\nperl -0pi -e '\ns/    constant_time_compare,\\n//;\ns/return constant_time_compare\\(encoded, encoded_2\\)/return hmac.compare_digest(force_bytes(encoded), force_bytes(encoded_2))/g;\n' $f\nsed -n 1,12p $f\ngit diff django/contrib | head -200",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "set -e\nf=django/contrib/auth/hashers.py\nsed -i '' 's/^import hashlib$/import hashlib\\nimport hmac/' $f\nperl -0pi -e 's/from django.utils.crypto import \\(\\n    RANDOM_STRING_CHARS,\\n    get_random_string,\\n    pbkdf2,\\n\\)/from django.utils.crypto import RANDOM_STRING_CHARS, get_random_string, pbkdf2/' $f\nsed -n 1,20p $f\ngrep -n \"RemovedInDjango70Warning\\|assertWarnsMessage\" tests/utils_tests/test_crypto.py tests/mail/tests.py | head -3",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "set -e\nperl -0pi -e '\ns/import hashlib\\nimport unittest\\n\\nfrom django.test import SimpleTestCase\\n/import hashlib\\nimport unittest\\n\\nfrom django.test import SimpleTestCase, ignore_warnings\\n/;\ns/from django.utils.crypto import \\(\\n/from django.utils.crypto import (\\n/;\ns/    salted_hmac,\\n\\)\\n/    salted_hmac,\\n)\\nfrom django.utils.deprecation import RemovedInDjango70Warning\\n/;\ns/class TestUtilsCryptoMisc\\(SimpleTestCase\\):\\n    def test_constant_time_compare\\(self\\):/class TestUtilsCryptoMisc(SimpleTestCase):\\n    # RemovedInDjango70Warning.\\n    msg = \"constant_time_compare() is deprecated. Use hmac.compare_digest() instead.\"\\n\\n    def test_constant_time_compare_deprecated(self):\\n        with self.assertWarnsMessage(RemovedInDjango70Warning, self.msg):\\n            constant_time_compare(b\"spam\", b\"spam\")\\n\\n    # RemovedInDjango70Warning.\\n    \\@ignore_warnings(category=RemovedInDjango70Warning)\\n    def test_constant_time_compare(self):/;\n' tests/utils_tests/test_crypto.py\nperl -0pi -e 's/(  ``django.core.mail.message.sanitize_address\\(\\)`` functions will be removed.\\n)(\\n\\.\\. _deprecation-removed-in-6.1:)/$1\\n* The ``django.utils.crypto.constant_time_compare()`` function will be removed.\\n$2/' docs/internals/deprecation.txt\nperl -0pi -e 's/(  ``sanitize_address\\(\\)`` functions are deprecated.\\n)(\\nFeatures removed in 6.0)/$1\\n* The undocumented ``django.utils.crypto.constant_time_compare()`` function is\\n  deprecated in favor of :func:`hmac.compare_digest`.\\n$2/' docs/releases/6.0.txt\ngit diff docs tests; grep -n \"sanitize_address\" docs/releases/6.0.txt",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "sed -n 568,576p docs/releases/6.0.txt | cat -A | cut -c1-90",
+        "run_in_background": false
+      }
+    },
+    {
+      "title": "Replace in File",
+      "kind": "edit",
+      "input": {
+        "path": "docs/releases/6.0.txt",
+        "oldStr": "  ``django.core.mail.message.sanitize_address()`` functions are deprecated.\n",
+        "newStr": "  ``django.core.mail.message.sanitize_address()`` functions are deprecated.\n\n* The undocumented ``django.utils.crypto.constant_time_compare()`` function is\n  deprecated in favor of :func:`hmac.compare_digest`.\n"
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "cd tests && (python3 runtests.py utils_tests.test_crypto signing auth_tests csrf_tests sessions_tests middleware -v1 --parallel 4 2>&1 | tail -15); cd ..; git status --short",
+        "run_in_background": false,
+        "timeout": 900000
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "cd tests && (PYTHONPATH=.. python3 runtests.py utils_tests.test_crypto signing auth_tests csrf_tests sessions_tests -v1 --parallel 4 2>&1 | tail -15)",
+        "run_in_background": false,
+        "timeout": 900000
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "python3 -m venv /tmp/dj-venv && /tmp/dj-venv/bin/pip install -q asgiref sqlparse 2>&1 | tail -3; cd tests && PYTHONPATH=.. /tmp/dj-venv/bin/python runtests.py utils_tests.test_crypto signing auth_tests csrf_tests sessions_tests middleware -v1 --parallel 4 2>&1 | tail -15",
+        "run_in_background": false,
+        "timeout": 1200000
+      }
+    },
+    {
+      "title": "Run Command",
+      "kind": "execute",
+      "input": {
+        "command": "grep -rn \"constant_time_compare\" django | grep -v \"utils/crypto.py\"; rm -rf /tmp/dj-venv; git status --short",
+        "run_in_background": false
+      }
+    }
+  ],
+  "final_text": "I'll start by looking at the workspace and where `constant_time_compare` is used.\nNo `python` on PATH, so I'll make the edits with the edit tool.\nNext, auth `__init__`, tokens and hashers.\nAdd `import hmac` to hashers and tidy its import block, then update tests and docs.\nNow the test, the release notes and the deprecation timeline.\nDependencies are missing. I'll create a throwaway venv outside the workspace to run the tests.\nThe tests pass. Last, check for leftover internal callers and clean up.\n`django.utils.crypto.constant_time_compare()` now emits a `RemovedInDjango70Warning` pointing to `hmac.compare_digest()`. The tests in `utils_tests.test_crypto`, `signing`, `auth_tests`, `csrf_tests` and `sessions_tests` pass (1747 run). I did not run the rest of the suite.\n\n- **Deprecation:** The function still works and returns the same results. I picked 7.0 as the removal version because it matches the other 6.0 deprecations in this repo.\n- **Internal callers:** I replaced every use in the CSRF middleware, `Signer.unsign()`, the auth session-hash checks (`login`, `alogin`, `get_user`, `aget_user`), the password reset token generator and the password hashers.\n- **`force_bytes()` wrapping:** `hmac.compare_digest()` raises `TypeError` on non-ASCII `str` or mixed `str`/`bytes`, where the old function returned `False`. Because of that, I wrapped the arguments in `force_bytes()` everywhere except the CSRF check, where both values are already validated as ASCII alphanumeric.\n- **Tests and docs:** I added a test that the warning is emitted and silenced it in the existing behavior test. I also added entries to `docs/releases/6.0.txt` and `docs/internals/deprecation.txt` under 7.0.\n\nI did not add a test for non-ASCII input to the signing, token or session-hash paths. I checked the new calls only through the existing tests.\n\nThe documentation entries are my own wording. I called the function \"undocumented\" because nothing in `docs/` mentions it.\n\nI removed the temporary virtualenv I used to run the tests. `.kiro/` was already untracked before I started, and I left it alone.",
+  "status": "success"
+}

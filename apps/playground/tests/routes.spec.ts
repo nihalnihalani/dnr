@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 import {
@@ -323,13 +323,13 @@ test('polish: favicon, touch icon and social preview tags resolve to real files'
   expect(img.headers()['content-type']).toContain('image/png');
 });
 
-test('polish: home claims are backed: the CLI block links its report; the live Kiro block is marked pending', {
+test('polish: home claims are backed: the CLI block and the Kiro spike link their reports; the live Django block is marked pending', {
   tag: ['@polish', '@ROUTE-01', '@claims'],
 }, async ({ page }) => {
   await page.goto('./');
   const lede = page.locator('.hero .lede');
   await expect(lede).not.toContainText('the hook blocks it');
-  const proven = page.getByTestId('home-evidence').locator('[data-status="proven"]');
+  const proven = page.getByTestId('home-evidence').locator('[data-status="proven"]').first();
   await expect(proven).toContainText('real Django checkout');
   const report = proven.getByRole('link', { name: 'reports/perf.md' });
   await expect(report).toHaveAttribute('href', /\/blob\/main\/reports\/perf\.md$/);
@@ -339,6 +339,21 @@ test('polish: home claims are backed: the CLI block links its report; the live K
   expect(perf).toMatch(/\| Match \(block\) \| `fixtures\/hook-events\/reapply-43933a1dca\.json` \| 2 \|/);
   const pending = page.getByTestId('home-evidence').locator('[data-status="pending"]');
   await expect(pending).toContainText('Pending');
-  await expect(pending).toContainText('spike S1 and gate check 1b');
+  await expect(pending).toContainText('approving dnr-43933a1dca');
+  const kiro = page.getByTestId('home-evidence-kiro');
+  await expect(kiro.getByRole('link', { name: 'docs/spikes.md' })).toHaveAttribute(
+    'href',
+    /\/blob\/main\/docs\/spikes\.md$/,
+  );
+  await expect(kiro.getByRole('link', { name: 'reports/agent-pilot' })).toHaveAttribute(
+    'href',
+    /\/blob\/main\/reports\/agent-pilot\/README\.md$/,
+  );
+  // The linked files exist and record what the item claims.
+  const spikes = readFileSync(fileURLToPath(new URL('../../../docs/spikes.md', import.meta.url)), 'utf8');
+  expect(spikes).toMatch(/\| S1 \|.*\*\*passed\*\*/);
+  expect(
+    existsSync(fileURLToPath(new URL('../../../reports/agent-pilot/U/pilot.json', import.meta.url))),
+  ).toBe(true);
   await expectNoAxeViolations(page);
 });
