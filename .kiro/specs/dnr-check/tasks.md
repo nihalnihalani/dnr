@@ -20,7 +20,7 @@ Tasks follow the build phases in plan §13.1, in dependency order. Run them one 
     - commit:
 
 - [ ] 1. Phase 1: Spikes S1–S16 (results in `docs/spikes.md`, captures in `fixtures/hook-events/` and `fixtures/crew/`)
-  - [ ] 1.1 S1 always-block write hook headless under `--trust-all-tools`, under both registrations (hook file and `dnr-gate-1b`); also `--sandbox`. Failure is provisional D1
+  - [x] 1.1 S1 always-block write hook headless under `--trust-all-tools`, under both registrations (hook file and `dnr-gate-1b`); also `--sandbox`. Failure is provisional D1 — passed headless on kiro-cli 3.8.2 under both registrations; kiro-cli has no `--sandbox` flag (docs/spikes.md S1, 72bbc72)
     - _Requirements: R1_
     - commit:
   - [ ] 1.2 S2 exact `tool_input` fields per write tool; S12 shell command field; S15 PostToolUse stdin per write tool, including an approved `ask`
@@ -88,7 +88,7 @@ Tasks follow the build phases in plan §13.1, in dependency order. Run them one 
   - [x] 4.1 Store with atomic writes and locks; sessions with the temp-index baseline
     - _Requirements: R4, DC8_
     - commit: b6f3a09
-  - [ ] 4.2 Tool adapters from the S2 captures. Provisional adapters with field aliases are in 59f5040; this task stays open until S2 captures exist.
+  - [x] 4.2 Tool adapters from the S2 captures. Provisional adapters with field aliases are in 59f5040; this task stays open until S2 captures exist. Done: adapters amended from the real captures (`targetFile`, `replace_all`), `S2:` tests (8570473).
     - _Requirements: DC9, R11_
     - commit:
   - [x] 4.3 Tiers (protect, match, warn, allow), grants, both output formats, the §6 stderr text with the 1,200-character cap
