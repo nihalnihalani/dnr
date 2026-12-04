@@ -28,21 +28,21 @@ What DNR may assume about Kiro's hook runtime. Each row is either **verified** (
 | Contract                                                                                                                                  | Status           |
 | ----------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | PreToolUse stdin has `hook_event_name`, `cwd`, `session_id`, `tool_name`, `tool_input`. No field says whether the session is interactive. | verified         |
-| Exact `tool_input` fields for `fs_write` (create/overwrite, legacy `command`), `fs_append`, `str_replace`, `delete_file`.                 | **pending: S2**  |
-| `session_id` is stable across turns of one session.                                                                                       | **pending: S3**  |
-| The shell tool's command field name.                                                                                                      | **pending: S12** |
-| PostToolUse stdin for each write tool carries `session_id`, the path and `tool_response`, including after an approved `ask`.              | **pending: S15** |
-| Stop and SessionStart stdin shapes (at least `hook_event_name`, `cwd`, `session_id`).                                                     | **pending: S4**  |
+| Exact `tool_input` fields for `fs_write` (create/overwrite, legacy `command`), `fs_append`, `str_replace`, `delete_file`.                 | **verified: S2** (amended 2026-12-04 from kiro-cli 3.8.2 headless captures; table below) |
+| `session_id` is stable across turns of one session.                                                                                       | **partial: S3**: one value across every hook of one headless run; multi-turn untested |
+| The shell tool's command field name.                                                                                                      | **verified: S12**: `tool_input.command` |
+| PostToolUse stdin for each write tool carries `session_id`, the path and `tool_response`, including after an approved `ask`.              | **partial: S15**: present for every write tool, `tool_response` is a string; the approved-`ask` case is untested |
+| Stop and SessionStart stdin shapes (at least `hook_event_name`, `cwd`, `session_id`).                                                     | **verified: S4**: exactly `{session_id, hook_event_name, cwd}`; SessionEnd does not fire headless |
 
-Frozen field names (fill in from the captures; until then the adapters accept every candidate name and fall to warn tier on an unknown shape):
+Frozen field names (amended 2026-12-04 from the S2/S12 captures; the adapters still accept the older aliases):
 
 | Tool           | Path field   | Content fields | Capture                         |
 | -------------- | ------------ | -------------- | ------------------------------- |
-| `fs_write`     | pending (S2) | pending (S2)   | `fixtures/hook-events/` pending |
-| `fs_append`    | pending (S2) | pending (S2)   | pending                         |
-| `str_replace`  | pending (S2) | pending (S2)   | pending                         |
-| `delete_file`  | pending (S2) | —              | pending                         |
-| `execute_bash` | —            | pending (S12)  | pending                         |
+| `fs_write` | `path` (absolute) | `text` (create and overwrite; no `command`) | `fixtures/hook-events/s2-fs_write-{create,overwrite}.json` |
+| `fs_append` | `path` | `text` | `fixtures/hook-events/s2-fs_append.json` |
+| `str_replace` | `path` | `oldStr`, `newStr`, `replace_all` (bool) | `fixtures/hook-events/s2-str_replace.json` |
+| `delete_file` | `targetFile` (absolute; also `explanation`) | — | `fixtures/hook-events/s2-delete_file.json` |
+| `execute_bash` | — (`cwd`) | `command` (also `description`, `run_in_background`, `timeout`) | `fixtures/hook-events/s12-execute_bash.json` |
 
 ## Outputs and exit codes
 
@@ -51,11 +51,11 @@ Frozen field names (fill in from the captures; until then the adapters accept ev
 | PreToolUse: exit 0 allows; exit 2 blocks and sends stderr to the LLM; any other code warns and allows.                                                                                                                                                                                                                             | verified                                           |
 | CLI 3.4+: exit 0 with stdout `{"hookSpecificOutput":{"permissionDecision":"ask"\|"allow"\|"deny","permissionDecisionReason":"…"}}`. Plain text, empty stdout or malformed JSON is not a decision, and the exit code alone applies, so a broken `ask` output fails open. When several hooks run, `deny` or exit 2 wins, then `ask`. | verified                                           |
 | DNR never returns `updatedInput`. In `deny` format it prints nothing on stdout.                                                                                                                                                                                                                                                    | rule                                               |
-| What `deny`, `ask` and `allow` do headless and interactive; whether `ask` is auto-approved under `--trust-all-tools` or refused under `--no-interactive`. `ask` stays opt-in and is never combined with `--trust-all-tools`.                                                                                                       | **pending: S5**                                    |
+| What `deny`, `ask` and `allow` do headless and interactive; whether `ask` is auto-approved under `--trust-all-tools` or refused under `--no-interactive`. `ask` stays opt-in and is never combined with `--trust-all-tools`.                                                                                                       | **verified headless: S5**: `deny` blocks; `ask` is auto-approved under `--trust-all-tools` (the write lands); `allow` passes. Interactive untested |
 | Stop: exit 0 with `{"decision":"block","reason":…}` or exit 1 starts another turn; any other code leaves the response finished. DNR's Stop handler always exits 0 and uses the JSON form.                                                                                                                                          | verified; S4 confirms headless                     |
 | PostToolUse: the tool already ran; non-zero exit only shows a warning.                                                                                                                                                                                                                                                             | verified                                           |
 | CLI 3.6+: hook output over 3,000 characters is saved to a file and the agent sees the first part plus the path. DNR caps the reason text at 1,200 characters.                                                                                                                                                                      | verified; S13 records what the agent actually sees |
-| Behavior on hook timeout (assumed: warn and allow, so fail-open holds).                                                                                                                                                                                                                                                            | **pending: S7**                                    |
+| Behavior on hook timeout (assumed: warn and allow, so fail-open holds).                                                                                                                                                                                                                                                            | **verified: S7**: the write proceeds (fail-open), the hook shows `completed` |
 
 **Block stderr** (deny format, at most 1,200 characters, first line fixed):
 
@@ -77,8 +77,8 @@ This change was tried and reverted. Do not re-apply it or route around this bloc
 | Auto-update can be disabled with `kiro-cli settings app.disableAutoupdates true` or `KIRO_NO_AUTO_UPDATE`. A CLI version change stops the trial.                                                                                     | verified (docs)             |
 | Whether a custom agent (`--agent`) loads workspace steering without a `resources` entry. The docs contradict each other; this decides whether `trial-S` needs its `resources` line and whether `dnr-drafter` sees a user's steering. | **pending: S10**            |
 | Kiro permission policy as a second, Kiro-enforced layer: `dnr init` offers deny rules in `~/.kiro/settings/permissions.yaml` (`fs_write` on `.dnr`, `.git`, `.kiro/hooks`, `.kiro/agents`, `.kiro/steering/dnr.md`, the bundle and shims; shell deny on `git commit --no-verify*`, `git commit -n*`, `git -c *`, `git config core.hooksPath*`). Glob resolution (relative vs `**/`), the shell capability name, the minimum CLI version and refusal under `--trust-all-tools` are unverified. | **pending: S17** |
-| Whether an always-block write hook fires headless under `--trust-all-tools`, under both registrations (hook file and agent config). Failure is provisional D1.                                                                       | **pending: S1**             |
-| Whether `--sandbox` gives stronger trial isolation.                                                                                                                                                                                  | **pending: S1**             |
+| Whether an always-block write hook fires headless under `--trust-all-tools`, under both registrations (hook file and agent config). Failure is provisional D1.                                                                       | **verified: S1**: blocks under both registrations; the agent sees the stderr and does not retry |
+| Whether `--sandbox` gives stronger trial isolation.                                                                                                                                                                                  | **answered: S1**: kiro-cli 3.8.2 has no `--sandbox` flag |
 
 ## Powers and Crew
 

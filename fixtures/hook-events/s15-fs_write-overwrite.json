@@ -1,0 +1,11 @@
+{
+  "session_id": "sess_7af4ac4a-938b-4212-b16b-5931712da4cc",
+  "hook_event_name": "PostToolUse",
+  "cwd": "/private/tmp/claude-501/-Users-nihalnihalani-Desktop-Github-dnr/54b8e9a9-5f7e-42c5-8cf6-04c1fe61419e/scratchpad/s-cap",
+  "tool_name": "fs_write",
+  "tool_input": {
+    "path": "/private/tmp/claude-501/-Users-nihalnihalani-Desktop-Github-dnr/54b8e9a9-5f7e-42c5-8cf6-04c1fe61419e/scratchpad/s-cap/a.txt",
+    "text": "two\n"
+  },
+  "tool_response": "Created the /private/tmp/claude-501/-Users-nihalnihalani-Desktop-Github-dnr/54b8e9a9-5f7e-42c5-8cf6-04c1fe61419e/scratchpad/s-cap/a.txt file."
+}

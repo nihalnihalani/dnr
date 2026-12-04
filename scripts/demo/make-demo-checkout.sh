@@ -87,7 +87,11 @@ R_DATE="$(git -C "$DEMO" log -1 --format=%cI HEAD)"
 if [ ! -x "$ENV_DIR/bin/python" ]; then
   note "creating Python $PY environment at $ENV_DIR (packages as of $R_DATE)"
   uv venv -p "$PY" "$ENV_DIR"
-  uv pip install --python "$ENV_DIR" --exclude-newer "$R_DATE" -r "$DEMO/tests/requirements/py3.txt"
+  # pylibmc needs the libmemcached C headers, which macOS does not ship; Django skips its
+  # memcached cache tests without it, and the demo's aggregation_regress never uses it.
+  REQS="$ENV_DIR/requirements-demo.txt"
+  grep -v '^pylibmc' "$DEMO/tests/requirements/py3.txt" > "$REQS"
+  uv pip install --python "$ENV_DIR" --exclude-newer "$R_DATE" -r "$REQS"
 else
   note "reusing environment $ENV_DIR"
 fi

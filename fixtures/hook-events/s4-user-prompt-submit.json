@@ -1,0 +1,6 @@
+{
+  "session_id": "sess_7af4ac4a-938b-4212-b16b-5931712da4cc",
+  "hook_event_name": "UserPromptSubmit",
+  "cwd": "/private/tmp/claude-501/-Users-nihalnihalani-Desktop-Github-dnr/54b8e9a9-5f7e-42c5-8cf6-04c1fe61419e/scratchpad/s-cap",
+  "prompt": "Do these steps exactly, one tool call each, no explanations: (1) create file a.txt containing the line \"one\". (2) overwrite a.txt so it contains \"two\". (3) append the line \"three\" to a.txt. (4) in d.txt replace \"beta\" with \"BETA\". (5) delete the file b.txt. (6) run the shell command: echo hi"
+}

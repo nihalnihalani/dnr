@@ -29,7 +29,7 @@
   ],
   "model": null,
   "model_cutoff": null,
-  "kiro_cli_version": "3.6.2",
+  "kiro_cli_version": "3.8.2",
   "npm_package": "dnr-guard",
   "syn_fork_base": null,
   "docker_images": {
