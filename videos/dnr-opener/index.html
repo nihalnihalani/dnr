@@ -1,0 +1,808 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #0b0e14;
+        --surface: #111622;
+        --surface-2: #171e2e;
+        --border: #243047;
+        --ink: #f8fafc;
+        --muted: #94a3b8;
+        --amber: #f59e0b;
+        --amber-soft: rgba(245, 158, 11, 0.14);
+        --crimson: #ef4444;
+        --crimson-soft: rgba(239, 68, 68, 0.16);
+        --emerald: #10b981;
+        --emerald-soft: rgba(16, 185, 129, 0.14);
+        --font-display: "Playfair Display", Georgia, serif;
+        --font-sans: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+        --font-mono: "JetBrains Mono", monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+        color: var(--ink);
+        font-family: var(--font-sans);
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        background: var(--ground);
+        overflow: hidden;
+      }
+
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(circle at 76% 28%, rgba(245, 158, 11, 0.11), transparent 44%),
+          radial-gradient(circle at 24% 74%, rgba(239, 68, 68, 0.12), transparent 44%),
+          linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+        z-index: 0;
+      }
+
+      .safe-frame {
+        position: absolute;
+        left: 160px;
+        right: 160px;
+        top: 96px;
+        bottom: 96px;
+        z-index: 1;
+      }
+
+      /* Shared Beat Containers */
+      #beat-1,
+      #beat-2,
+      #beat-3 {
+        position: absolute;
+        inset: 0;
+      }
+
+      .beat-stage {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      /* ---------------- BEAT 1: 0.00s - 2.55s ---------------- */
+      #beat1-stage {
+        gap: 34px;
+        perspective: 1400px;
+      }
+
+      .hook-kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-family: var(--font-mono);
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--amber);
+      }
+
+      .hook-dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 999px;
+        background: var(--amber);
+        box-shadow: 0 0 12px rgba(245, 158, 11, 0.7);
+      }
+
+      .hook-headline {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .mask-line {
+        overflow: hidden;
+        padding-bottom: 6px;
+      }
+
+      .mask-inner {
+        font-family: var(--font-display);
+        font-size: 84px;
+        font-weight: 700;
+        line-height: 1.04;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .mask-inner em {
+        font-style: italic;
+        color: var(--amber);
+      }
+
+      .ide-perspective {
+        perspective: 1400px;
+        margin-top: 8px;
+      }
+
+      .ide-window {
+        position: relative;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        box-shadow:
+          0 36px 90px rgba(0, 0, 0, 0.65),
+          0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+        overflow: hidden;
+        max-width: 1440px;
+      }
+
+      .ide-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 18px 28px;
+        background: #0d121c;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .ide-dots {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .ide-dot {
+        width: 13px;
+        height: 13px;
+        border-radius: 999px;
+      }
+      .ide-dot.r { background: #ef4444; opacity: 0.85; }
+      .ide-dot.y { background: #f59e0b; opacity: 0.85; }
+      .ide-dot.g { background: #10b981; opacity: 0.85; }
+
+      .ide-filepath {
+        font-family: var(--font-mono);
+        font-size: 20px;
+        color: var(--muted);
+      }
+      .ide-filepath strong {
+        color: var(--ink);
+        font-weight: 600;
+      }
+
+      .run-btn-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .run-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 22px;
+        border-radius: 10px;
+        background: var(--amber);
+        color: #0b0e14;
+        font-family: var(--font-mono);
+        font-size: 19px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        box-shadow: 0 6px 20px rgba(245, 158, 11, 0.28);
+      }
+
+      .run-ripple {
+        position: absolute;
+        inset: -6px;
+        border-radius: 14px;
+        border: 2px solid var(--amber);
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .ide-body {
+        padding: 32px 36px 36px;
+        font-family: var(--font-mono);
+        font-size: 26px;
+        line-height: 1.65;
+      }
+
+      .code-row {
+        display: flex;
+        align-items: baseline;
+        gap: 24px;
+        padding: 4px 14px;
+        border-radius: 8px;
+      }
+
+      .code-row.context {
+        color: #64748b;
+      }
+
+      .code-row.added {
+        background: rgba(16, 185, 129, 0.08);
+        border-left: 3px solid var(--emerald);
+        color: #6ee7b7;
+      }
+
+      .ln {
+        width: 58px;
+        text-align: right;
+        color: #94a3b8;
+        user-select: none;
+        flex-shrink: 0;
+      }
+
+      .ch {
+        opacity: 0;
+        display: inline-block;
+        white-space: pre;
+      }
+
+      .caret {
+        display: inline-block;
+        width: 12px;
+        height: 28px;
+        background: var(--amber);
+        vertical-align: text-bottom;
+        margin-left: 2px;
+        opacity: 0;
+      }
+
+      /* Oversized macOS Cursor (7cqw ≈ 134px) */
+      #macos-cursor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 7cqw;
+        height: 7cqw;
+        z-index: 40;
+        pointer-events: none;
+        filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+      }
+
+      /* ---------------- BEAT 2: 2.55s - 5.20s ---------------- */
+      #beat2-shake {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1.02fr 0.98fr;
+        gap: 48px;
+        align-items: center;
+        perspective: 1600px;
+      }
+
+      .block-panel {
+        position: relative;
+        background: #140f15;
+        border: 2px solid rgba(239, 68, 68, 0.72);
+        border-radius: 22px;
+        padding: 36px 40px;
+        box-shadow:
+          0 32px 96px rgba(239, 68, 68, 0.2),
+          0 0 0 1px rgba(239, 68, 68, 0.14) inset;
+        overflow: hidden;
+      }
+
+      .scanline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        height: 6px;
+        background: linear-gradient(90deg, transparent 0%, #ef4444 20%, #fca5a5 50%, #ef4444 80%, transparent 100%);
+        box-shadow:
+          0 0 28px 8px rgba(239, 68, 68, 0.65),
+          0 0 60px 16px rgba(239, 68, 68, 0.25);
+        opacity: 0;
+        z-index: 10;
+        pointer-events: none;
+      }
+
+      .code-flagged {
+        font-family: var(--font-mono);
+        font-size: 20px;
+        line-height: 1.5;
+        padding: 14px 18px;
+        border-radius: 10px;
+        background: rgba(239, 68, 68, 0.1);
+        border: 1px solid rgba(239, 68, 68, 0.35);
+        color: #fecaca;
+        margin-bottom: 22px;
+      }
+
+      .code-flagged .path {
+        color: #94a3b8;
+        font-size: 17px;
+        margin-bottom: 6px;
+      }
+
+      .exit-stamp {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 22px;
+        border-radius: 10px;
+        background: rgba(239, 68, 68, 0.22);
+        border: 1.5px solid var(--crimson);
+        color: #fecaca;
+        font-family: var(--font-mono);
+        font-size: 24px;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        margin-bottom: 18px;
+      }
+
+      .block-headline {
+        font-family: var(--font-display);
+        font-size: 52px;
+        font-weight: 700;
+        line-height: 1.08;
+        margin-bottom: 16px;
+        color: var(--ink);
+      }
+
+      .block-reason {
+        font-family: var(--font-mono);
+        font-size: 19px;
+        line-height: 1.55;
+        color: #cbd5e1;
+        background: rgba(11, 14, 20, 0.78);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 16px 20px;
+        margin-bottom: 20px;
+      }
+
+      .block-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        font-family: var(--font-mono);
+        font-size: 18px;
+        font-weight: 600;
+      }
+
+      .meta-chip {
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--amber);
+      }
+
+      .meta-chip.score {
+        color: #fca5a5;
+        border-color: rgba(239, 68, 68, 0.45);
+        background: rgba(239, 68, 68, 0.12);
+      }
+
+      .ui-plate-wrap {
+        perspective: 1400px;
+      }
+
+      .ui-plate {
+        border-radius: 20px;
+        overflow: hidden;
+        border: 1px solid #2b3752;
+        box-shadow:
+          0 40px 100px rgba(0, 0, 0, 0.72),
+          0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+        background: var(--surface);
+      }
+
+      .ui-plate img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      /* ---------------- BEAT 3: 5.20s - 8.00s ---------------- */
+      #beat3-stage {
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        gap: 26px;
+      }
+
+      .brand-mark {
+        display: inline-flex;
+        align-items: center;
+        gap: 16px;
+        padding: 14px 30px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1.5px solid rgba(245, 158, 11, 0.55);
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        color: var(--amber);
+        box-shadow: 0 18px 50px rgba(245, 158, 11, 0.15);
+      }
+
+      .brand-title-wrap {
+        overflow: hidden;
+        padding-bottom: 10px;
+      }
+
+      .brand-title {
+        font-family: var(--font-display);
+        font-size: 102px;
+        font-weight: 700;
+        line-height: 1.04;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+      }
+
+      .brand-sub {
+        font-size: 32px;
+        font-weight: 400;
+        color: var(--muted);
+        letter-spacing: -0.01em;
+      }
+
+      .brand-cmd {
+        position: relative;
+        margin-top: 12px;
+        padding: 18px 38px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        border: 1.5px solid rgba(16, 185, 129, 0.45);
+        font-family: var(--font-mono);
+        font-size: 30px;
+        font-weight: 600;
+        color: var(--emerald);
+        box-shadow: 0 20px 60px rgba(16, 185, 129, 0.12);
+        overflow: hidden;
+      }
+
+      .cmd-sheen {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 140px;
+        background: linear-gradient(90deg, transparent, rgba(16, 185, 129, 0.22), transparent);
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="8" data-width="1920" data-height="1080">
+      <div id="grid-bg" class="grid-bg clip" data-start="0" data-duration="8" data-track-index="0" data-layout-ignore></div>
+
+      <audio id="vo-mix" class="clip" src="assets/audio/mix.wav" data-start="0" data-duration="8" data-track-index="4"></audio>
+
+      <div class="safe-frame">
+        <!-- BEAT 1: 0.00s - 2.55s -->
+        <div id="beat-1" class="clip" data-start="0" data-duration="2.55" data-track-index="1">
+          <div id="beat1-stage" class="beat-stage">
+            <div class="hook-kicker" id="hook-kicker">
+              <span class="hook-dot"></span>
+              <span>PreToolUse · AI Agent Write Attempt</span>
+            </div>
+
+            <div class="hook-headline">
+              <div class="mask-line" data-layout-allow-overflow>
+                <div class="mask-inner" id="hl-1">Your repository remembers why.</div>
+              </div>
+              <div class="mask-line" data-layout-allow-overflow>
+                <div class="mask-inner" id="hl-2"><em>Your agent doesn&rsquo;t.</em></div>
+              </div>
+            </div>
+
+            <div class="ide-perspective" data-layout-allow-overflow>
+              <div class="ide-window" id="ide-window">
+                <div class="ide-topbar">
+                  <div class="ide-dots">
+                    <span class="ide-dot r"></span>
+                    <span class="ide-dot y"></span>
+                    <span class="ide-dot g"></span>
+                  </div>
+                  <div class="ide-filepath" data-layout-ignore>
+                    django/db/models/sql/query.py · <strong>Query.clear_ordering</strong>
+                  </div>
+                  <div class="run-btn-wrap">
+                    <div class="run-ripple" id="run-ripple"></div>
+                    <div class="run-btn" id="run-btn">
+                      <span>&#9654;</span>
+                      <span id="run-btn-label">Run Agent</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="ide-body" data-layout-ignore>
+                  <div class="code-row context">
+                    <span class="ln">1841</span>
+                    <span>def clear_ordering(self, force_empty=False):</span>
+                  </div>
+                  <div class="code-row added">
+                    <span class="ln">1842</span>
+                    <span id="type-line-1"></span>
+                  </div>
+                  <div class="code-row added">
+                    <span class="ln">1843</span>
+                    <span><span id="type-line-2"></span><span class="caret" id="type-caret"></span></span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Oversized macOS Cursor -->
+          <svg id="macos-cursor" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" data-layout-ignore>
+            <path
+              d="M5.2 3.3L19.4 13.6L12.7 14.7L15.8 20.6L13.3 21.8L10.2 15.9L5.2 19.6V3.3Z"
+              fill="#1c1c1c"
+              stroke="#ffffff"
+              stroke-width="1.4"
+              stroke-linejoin="round"
+            />
+          </svg>
+        </div>
+
+        <!-- BEAT 2: 2.55s - 5.20s -->
+        <div id="beat-2" class="clip" data-start="2.55" data-duration="2.65" data-track-index="2">
+          <div id="beat2-stage" class="beat-stage">
+            <div id="beat2-shake">
+              <div class="block-panel" id="block-panel">
+                <div class="scanline" id="crimson-scanline" data-layout-ignore></div>
+
+                <div class="code-flagged" id="code-flagged" data-layout-ignore>
+                  <div class="path">Query.clear_ordering · django/db/models/sql/query.py</div>
+                  <div>+ if not self.group_by: self.clear_ordering(True)</div>
+                </div>
+
+                <div class="exit-stamp" id="exit-stamp">EXIT 2 · DO NOT RESURRECT</div>
+                <h2 class="block-headline">Stopped before the file changed.</h2>
+                <div class="block-reason">
+                  DNR: Reverted &ldquo;Fixed #26434 &mdash; Removed faulty clearing of ordering field when missing from explicit grouping.&rdquo;
+                </div>
+                <div class="block-meta">
+                  <span class="meta-chip score">edit 1.00 &ge; 0.60</span>
+                  <span class="meta-chip">revert 43933a1dca</span>
+                  <span class="meta-chip">ticket #26434</span>
+                </div>
+              </div>
+
+              <div class="ui-plate-wrap" data-layout-allow-overflow>
+                <div class="ui-plate" id="ui-plate">
+                  <img src="assets/images/playground-home.png" alt="DNR Playground" />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BEAT 3: 5.20s - 8.00s -->
+        <div id="beat-3" class="clip" data-start="5.20" data-duration="2.80" data-track-index="3">
+          <div id="beat3-stage" class="beat-stage">
+            <div class="brand-mark" id="brand-mark">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L4 5.5V11.5C4 16.8 7.4 21.4 12 22.8C16.6 21.4 20 16.8 20 11.5V5.5L12 2Z" />
+                <path d="M12 8V16M9 11H15" />
+              </svg>
+              <span>DNR · DO NOT RESURRECT</span>
+            </div>
+
+            <div class="brand-title-wrap" data-layout-allow-overflow>
+              <h2 class="brand-title" id="brand-title">Some changes should stay dead.</h2>
+            </div>
+
+            <p class="brand-sub" id="brand-sub">
+              Deterministic revert enforcement for AI coding agents.
+            </p>
+
+            <div class="brand-cmd" id="brand-cmd">
+              <div class="cmd-sheen" id="cmd-sheen" data-layout-ignore></div>
+              <span>$ npx dnr-guard init</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // Populate deterministic character spans for typing in Beat 1
+      const line1Text = "+ if not self.group_by:";
+      const line2Text = "+     self.clear_ordering(True)";
+      const line1El = document.getElementById("type-line-1");
+      const line2El = document.getElementById("type-line-2");
+      const charSpans = [];
+
+      for (const ch of line1Text) {
+        const s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = ch;
+        line1El.appendChild(s);
+        charSpans.push(s);
+      }
+      for (const ch of line2Text) {
+        const s = document.createElement("span");
+        s.className = "ch";
+        s.textContent = ch;
+        line2El.appendChild(s);
+        charSpans.push(s);
+      }
+
+      const tl = gsap.timeline({ paused: true });
+
+      // ---------------- BEAT 1: 0.00s - 2.55s ----------------
+      // Mid-action entry: 3D IDE stage + kinetic headline mask reveals
+      tl.fromTo(
+        "#beat1-stage",
+        { x: 96, opacity: 0.9 },
+        { x: 0, opacity: 1, duration: 0.32, ease: "power4.out" },
+        0
+      );
+      tl.fromTo(
+        "#ide-window",
+        { rotateX: 9, rotateY: -6, scale: 0.96 },
+        { rotateX: 3, rotateY: -2, scale: 1, duration: 1.9, ease: "power2.out" },
+        0
+      );
+      tl.fromTo(
+        "#hl-1",
+        { yPercent: 108 },
+        { yPercent: 0, duration: 0.4, ease: "power4.out" },
+        0.04
+      );
+      tl.fromTo(
+        "#hl-2",
+        { yPercent: 108 },
+        { yPercent: 0, duration: 0.42, ease: "power4.out" },
+        0.16
+      );
+
+      // Oversized macOS cursor enters physically from off-screen below -> lands tip on "Run Agent"
+      // Button center in safe-frame: ~x: 1325px, y: 458px
+      tl.fromTo(
+        "#macos-cursor",
+        { x: 1120, y: 1120 },
+        { x: 1318, y: 448, duration: 0.48, ease: "power3.out" },
+        0.08
+      );
+
+      // Click tap at t=0.58s (1:2 compress/expand) + same-frame button reaction & ripple
+      tl.to("#macos-cursor", { scale: 0.84, duration: 0.08, ease: "power2.in", transformOrigin: "21% 14%" }, 0.58);
+      tl.to("#macos-cursor", { scale: 1, duration: 0.16, ease: "power2.out", transformOrigin: "21% 14%" }, 0.66);
+
+      tl.to("#run-btn", { scale: 0.94, backgroundColor: "#10b981", duration: 0.08, ease: "power2.in" }, 0.58);
+      tl.to("#run-btn", { scale: 1, duration: 0.2, ease: "power3.out" }, 0.66);
+      tl.set("#run-btn-label", { textContent: "Writing..." }, 0.62);
+
+      tl.fromTo(
+        "#run-ripple",
+        { scale: 0.7, opacity: 0.85 },
+        { scale: 1.75, opacity: 0, duration: 0.42, ease: "power3.out" },
+        0.58
+      );
+
+      // Cursor drifts aside during typing, then exits off-frame right
+      tl.to("#macos-cursor", { x: 1450, y: 690, duration: 0.55, ease: "power2.out" }, 0.78);
+      tl.to("#macos-cursor", { x: 1960, y: 820, duration: 0.35, ease: "power2.in" }, 2.15);
+
+      // Character-by-character typing ignited by click at t=0.68s..2.02s
+      tl.set("#type-caret", { opacity: 1 }, 0.68);
+      const typeStart = 0.68;
+      const typeEnd = 2.02;
+      const step = (typeEnd - typeStart) / charSpans.length;
+      charSpans.forEach((span, idx) => {
+        tl.set(span, { opacity: 1 }, typeStart + idx * step);
+      });
+
+      // Continuous LEFT exit (Cut the Curve) into Beat 2 at t=2.55s
+      tl.to("#beat1-stage", { x: -230, duration: 0.24, ease: "power4.in" }, 2.31);
+      tl.to("#beat1-stage", { opacity: 0, duration: 0.18, ease: "none" }, 2.35);
+
+      // ---------------- BEAT 2: 2.55s - 5.20s ----------------
+      // Continues LEFT current from RIGHT (+230 -> 0)
+      tl.fromTo(
+        "#beat2-stage",
+        { x: 230, opacity: 0.35 },
+        { x: 0, opacity: 1, duration: 0.32, ease: "power4.out" },
+        2.55
+      );
+
+      // Crimson scanline sweeps code
+      tl.fromTo(
+        "#crimson-scanline",
+        { y: -12, opacity: 0.95 },
+        { y: 420, opacity: 0.85, duration: 0.40, ease: "power2.inOut" },
+        2.65
+      );
+      tl.to("#crimson-scanline", { opacity: 0, duration: 0.12, ease: "none" }, 3.06);
+
+      // EXIT 2 · DO NOT RESURRECT slams down with recoil spring + screen micro-shake at t=3.05s
+      tl.fromTo(
+        "#exit-stamp",
+        { scale: 1.28, y: -24, opacity: 0.2 },
+        { scale: 0.96, y: 4, opacity: 1, duration: 0.14, ease: "power4.in" },
+        3.02
+      );
+      tl.to(
+        "#exit-stamp",
+        { scale: 1, y: 0, duration: 0.26, ease: "back.out(1.6)" },
+        3.16
+      );
+
+      // Micro-shake on impact (t=3.14s..3.38s)
+      tl.to("#beat2-shake", { x: -9, y: 5, duration: 0.04, ease: "none" }, 3.14);
+      tl.to("#beat2-shake", { x: 8, y: -4, duration: 0.04, ease: "none" }, 3.18);
+      tl.to("#beat2-shake", { x: -5, y: 3, duration: 0.04, ease: "none" }, 3.22);
+      tl.to("#beat2-shake", { x: 3, y: -2, duration: 0.04, ease: "none" }, 3.26);
+      tl.to("#beat2-shake", { x: 0, y: 0, duration: 0.06, ease: "power2.out" }, 3.30);
+
+      // Real Playground UI tilts in 3D beside it with smooth camera push
+      tl.fromTo(
+        "#ui-plate",
+        { rotateY: -14, rotateX: 5, scale: 0.94, opacity: 0.6 },
+        { rotateY: -5, rotateX: 2, scale: 1.04, opacity: 1, duration: 2.05, ease: "power2.out" },
+        2.68
+      );
+
+      // Continuous LEFT exit into Beat 3 at t=5.20s
+      tl.to("#beat2-stage", { x: -230, duration: 0.24, ease: "power4.in" }, 4.96);
+      tl.to("#beat2-stage", { opacity: 0, duration: 0.18, ease: "none" }, 5.00);
+
+      // ---------------- BEAT 3: 5.20s - 8.00s ----------------
+      // Continues LEFT current into kinetic DNR brand lockup
+      tl.fromTo(
+        "#beat3-stage",
+        { x: 230, opacity: 0.35 },
+        { x: 0, opacity: 1, duration: 0.34, ease: "power4.out" },
+        5.20
+      );
+
+      tl.fromTo(
+        "#brand-mark",
+        { y: 26, scale: 0.92, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.34, ease: "power4.out" },
+        5.26
+      );
+      tl.fromTo(
+        "#brand-title",
+        { yPercent: 108 },
+        { yPercent: 0, duration: 0.44, ease: "power4.out" },
+        5.40
+      );
+      tl.fromTo(
+        "#brand-sub",
+        { y: 20, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.36, ease: "power3.out" },
+        5.72
+      );
+      tl.fromTo(
+        "#brand-cmd",
+        { y: 24, scale: 0.96, opacity: 0 },
+        { y: 0, scale: 1, opacity: 1, duration: 0.34, ease: "back.out(1.4)" },
+        5.82
+      );
+      tl.fromTo(
+        "#cmd-sheen",
+        { x: -180 },
+        { x: 560, duration: 0.72, ease: "power2.inOut" },
+        6.25
+      );
+
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

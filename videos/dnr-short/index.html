@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #0b0e14;
+        --surface: #121722;
+        --surface-2: #182030;
+        --border: #243047;
+        --ink: #f8fafc;
+        --muted: #94a3b8;
+        --amber: #f59e0b;
+        --crimson: #ef4444;
+        --crimson-glow: rgba(239, 68, 68, 0.32);
+        --emerald: #10b981;
+        --font-display: Georgia, "Times New Roman", serif;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: var(--ground);
+        color: var(--ink);
+        font-family: var(--font-sans);
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        background: var(--ground);
+        overflow: hidden;
+      }
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(circle at 50% 20%, rgba(239, 68, 68, 0.16), transparent 46%),
+          radial-gradient(circle at 50% 80%, rgba(245, 158, 11, 0.10), transparent 46%),
+          linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 54px 54px, 54px 54px;
+      }
+      .safe {
+        position: absolute;
+        left: 128px;
+        right: 156px;
+        top: 210px;
+        bottom: 320px;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .scene-inner {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        width: 100%;
+        will-change: transform, opacity;
+      }
+      .kicker {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--amber);
+      }
+      .h1 {
+        font-family: var(--font-display);
+        font-size: 66px;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+      .h1 em {
+        font-style: normal;
+        color: var(--crimson);
+      }
+      .word-mask {
+        display: inline-block;
+        overflow: hidden;
+        vertical-align: bottom;
+        padding: 4px 10px 12px 4px;
+        margin: -4px -10px -12px -4px;
+      }
+      .word-inner {
+        display: inline-block;
+        will-change: transform;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 32px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      }
+      .terminal-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 20px;
+        margin-bottom: 22px;
+        border-bottom: 1px solid var(--border);
+      }
+      .dots {
+        display: flex;
+        gap: 12px;
+      }
+      .dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+      }
+      .mono {
+        font-family: var(--font-mono);
+        font-size: 29px;
+        line-height: 1.48;
+        color: #e2e8f0;
+      }
+      .diff-line {
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: rgba(16, 185, 129, 0.08);
+        border-left: 5px solid var(--emerald);
+        min-height: 112px;
+        white-space: pre-wrap;
+        word-break: break-word;
+      }
+      .caret {
+        display: inline-block;
+        width: 16px;
+        height: 32px;
+        background: var(--emerald);
+        vertical-align: middle;
+        margin-left: 4px;
+      }
+      .revert-alert {
+        margin-top: 22px;
+        padding: 16px 20px;
+        border-radius: 12px;
+        background: rgba(239, 68, 68, 0.14);
+        border: 1px solid rgba(239, 68, 68, 0.65);
+        color: #fecaca;
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+      }
+
+      /* Beat 2 */
+      .trigger-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+      }
+      .run-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 18px 28px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        border: 2px solid #3b82f6;
+        color: #eff6ff;
+        font-family: var(--font-mono);
+        font-size: 28px;
+        font-weight: 700;
+        box-shadow: 0 12px 30px rgba(59, 130, 246, 0.25);
+        will-change: transform;
+      }
+      .stamp-exit2 {
+        display: inline-block;
+        padding: 16px 26px;
+        border-radius: 14px;
+        background: rgba(239, 68, 68, 0.20);
+        border: 3px solid var(--crimson);
+        color: #fecaca;
+        font-family: var(--font-mono);
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        box-shadow: 0 0 36px var(--crimson-glow);
+        will-change: transform, opacity;
+      }
+      .stage-3d {
+        perspective: 1200px;
+        width: 100%;
+      }
+      .v-plate {
+        position: relative;
+        border-radius: 26px;
+        overflow: hidden;
+        border: 2px solid var(--border);
+        max-height: 820px;
+        background: #0d1117;
+        box-shadow: 0 34px 90px rgba(0, 0, 0, 0.72);
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+      .v-plate img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      .scanline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 10px;
+        background: linear-gradient(90deg, transparent, #ef4444 20%, #fca5a5 50%, #ef4444 80%, transparent);
+        box-shadow: 0 0 32px 10px rgba(239, 68, 68, 0.65);
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+
+      /* Beat 3 */
+      .stat-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+      }
+      .stat-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 32px 28px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        will-change: transform, opacity;
+      }
+      .stat-val {
+        font-family: var(--font-display);
+        font-size: 72px;
+        line-height: 1;
+        color: var(--emerald);
+      }
+      .stat-val.amber { color: var(--amber); }
+      .stat-lbl {
+        font-size: 29px;
+        line-height: 1.25;
+        color: var(--muted);
+      }
+      .stat-bar-track {
+        margin-top: 8px;
+        height: 8px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.08);
+        overflow: hidden;
+      }
+      .stat-bar-fill {
+        height: 100%;
+        width: 100%;
+        transform-origin: left center;
+        background: var(--emerald);
+        will-change: transform;
+      }
+      .stat-bar-fill.amber { background: var(--amber); }
+
+      /* Beat 4 */
+      .brand-mark {
+        width: 120px;
+        height: 120px;
+        margin: 0 auto 8px;
+        border-radius: 28px;
+        background: linear-gradient(145deg, #182030, #0f1520);
+        border: 2px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+      }
+      .cmd-pill {
+        position: relative;
+        overflow: hidden;
+        padding: 24px 28px;
+        border-radius: 18px;
+        background: var(--surface-2);
+        border: 2px solid rgba(16, 185, 129, 0.5);
+        font-family: var(--font-mono);
+        font-size: 32px;
+        font-weight: 700;
+        color: var(--emerald);
+        text-align: center;
+        box-shadow: 0 20px 50px rgba(16, 185, 129, 0.14);
+      }
+      .cmd-sheen {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 180px;
+        left: 0;
+        background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent);
+        pointer-events: none;
+        will-change: transform;
+      }
+      .sub-url {
+        font-family: var(--font-mono);
+        font-size: 28px;
+        color: var(--muted);
+      }
+
+      /* Oversized macOS cursor */
+      #cursor {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 8cqw;
+        height: 8cqw;
+        z-index: 40;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+        pointer-events: none;
+        will-change: transform;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="14" data-width="1080" data-height="1920">
+      <div id="grid-bg" class="grid-bg clip" data-start="0" data-duration="14" data-track-index="0"></div>
+      <audio id="vo-mix" class="clip" src="assets/audio/mix.wav" data-start="0" data-duration="14" data-track-index="5"></audio>
+
+      <!-- Oversized Cursor (active during Beat 2) -->
+      <svg id="cursor" class="clip" data-start="3.6" data-duration="4.2" data-track-index="4" viewBox="0 0 24 24" fill="none">
+        <path d="M5.5 3.2V20.5L10.3 15.8L13.8 22.2L16.3 20.8L12.8 14.5H19.2L5.5 3.2Z" fill="#FFFFFF" stroke="#111827" stroke-width="1.6" stroke-linejoin="round" />
+      </svg>
+
+      <div class="safe">
+        <!-- Beat 1: 0.0s - 3.6s -->
+        <div id="v1" class="scene clip" data-start="0" data-duration="3.6" data-track-index="1">
+          <div id="v1-inner" class="scene-inner">
+            <div class="kicker">AI Coding Guardrail</div>
+            <h1 class="h1">
+              <span class="word-mask"><span class="word-inner b1-w">Your</span></span>
+              <span class="word-mask"><span class="word-inner b1-w">AI</span></span>
+              <span class="word-mask"><span class="word-inner b1-w">agent</span></span>
+              <span class="word-mask"><span class="word-inner b1-w">just</span></span>
+              <span class="word-mask"><span class="word-inner b1-w">rewrote</span></span>
+              <span class="word-mask"><span class="word-inner b1-w">a</span></span>
+              <span class="word-mask"><span class="word-inner b1-w"><em>reverted</em></span></span>
+              <span class="word-mask"><span class="word-inner b1-w"><em>bug.</em></span></span>
+            </h1>
+            <div id="v1-card" class="card">
+              <div class="terminal-bar">
+                <div class="dots">
+                  <span class="dot" style="background:#ef4444;"></span>
+                  <span class="dot" style="background:#f59e0b;"></span>
+                  <span class="dot" style="background:#10b981;"></span>
+                </div>
+                <div class="mono" style="color:var(--muted);">Query.clear_ordering</div>
+              </div>
+              <div class="mono" style="color:var(--muted); margin-bottom:14px;">django/db/models/sql/query.py</div>
+              <div class="mono diff-line" style="color:#34d399;">
+                <span id="typed-diff"></span><span id="diff-caret" class="caret"></span>
+              </div>
+              <div id="v1-alert" class="revert-alert">
+                MATCH: Reverted in 43933a1dca (#26434)
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Beat 2: 3.6s - 7.8s -->
+        <div id="v2" class="scene clip" data-start="3.6" data-duration="4.2" data-track-index="2">
+          <div id="v2-inner" class="scene-inner">
+            <div class="trigger-row">
+              <div id="v2-btn" class="run-btn">
+                <span>&#9654;</span>
+                <span>PreToolUse Hook</span>
+              </div>
+              <div id="v2-stamp" class="stamp-exit2">EXIT 2 · BLOCKED</div>
+            </div>
+            <h2 id="v2-title" class="h1" style="font-size:58px;">Stopped before the file changed.</h2>
+            <div class="stage-3d">
+              <div id="v2-plate" class="v-plate" data-layout-allow-overflow>
+                <img src="assets/images/playground-play-vertical.png" alt="DNR Playground Mobile UI" data-layout-allow-overflow />
+                <div id="v2-scan" class="scanline"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Beat 3: 7.8s - 11.2s -->
+        <div id="v3" class="scene clip" data-start="7.8" data-duration="3.4" data-track-index="3">
+          <div id="v3-inner" class="scene-inner">
+            <div class="kicker">Real Multi-Repo Census</div>
+            <h2 class="h1" style="font-size:58px;">Django, Vite &amp; CPython.</h2>
+            <div class="stat-grid">
+              <div class="stat-card">
+                <div id="stat-orders" class="stat-val">0</div>
+                <div class="stat-lbl">Real revert orders</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill"></div></div>
+              </div>
+              <div class="stat-card">
+                <div id="stat-commits" class="stat-val">0</div>
+                <div class="stat-lbl">Commits tested</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill"></div></div>
+              </div>
+              <div class="stat-card">
+                <div id="stat-fp" class="stat-val amber">0.00%</div>
+                <div class="stat-lbl">Raw false blocks</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill amber"></div></div>
+              </div>
+              <div class="stat-card">
+                <div id="stat-p50" class="stat-val">0.0ms</div>
+                <div class="stat-lbl">Fast path p50</div>
+                <div class="stat-bar-track"><div class="stat-bar-fill"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Beat 4: 11.2s - 14.0s -->
+        <div id="v4" class="scene clip" data-start="11.2" data-duration="2.8" data-track-index="1">
+          <div id="v4-inner" class="scene-inner" style="text-align:center; gap:30px;">
+            <div class="brand-mark">
+              <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+                <path d="M18 14C18 10.6863 20.6863 8 24 8H40C43.3137 8 46 10.6863 46 14V54H18V14Z" fill="#1E293B" stroke="#F59E0B" stroke-width="3" />
+                <path d="M32 18V40M23 27H41" stroke="#EF4444" stroke-width="4" stroke-linecap="round" />
+              </svg>
+            </div>
+            <div class="kicker">DNR · Do Not Resurrect</div>
+            <h2 class="h1" style="font-size:70px;">Some changes<br />should stay <em>dead.</em></h2>
+            <div class="cmd-pill" data-layout-allow-overflow>
+              <span>$ npx dnr-guard init</span>
+              <div id="v4-sheen" class="cmd-sheen" data-layout-allow-overflow></div>
+            </div>
+            <div class="sub-url">github.com/nihalnihalani/dnr</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // Deterministic typing helper for Beat 1
+      const diffText = "+ if not self.group_by:\n+   self.clear_ordering(True)";
+      const typedEl = document.getElementById("typed-diff");
+      const caretEl = document.getElementById("diff-caret");
+      const typeState = { chars: 0 };
+
+      // ---------------------------------------------------------
+      // BEAT 1 (0.0s - 3.6s): Mid-action hook + live typed diff
+      // ---------------------------------------------------------
+      gsap.set(".b1-w", { y: 56 });
+      gsap.set("#v1-alert", { opacity: 0, y: 18 });
+      gsap.set("#v1-card", { y: 30, opacity: 0.9 });
+
+      tl.to(".b1-w", {
+        y: 0,
+        duration: 0.24,
+        stagger: 0.045,
+        ease: "power4.out"
+      }, 0.0);
+
+      tl.to("#v1-card", {
+        y: 0,
+        opacity: 1,
+        duration: 0.35,
+        ease: "power4.out"
+      }, 0.12);
+
+      tl.to(typeState, {
+        chars: diffText.length,
+        duration: 1.55,
+        ease: "none",
+        onUpdate: () => {
+          const n = Math.floor(typeState.chars);
+          typedEl.textContent = diffText.slice(0, n);
+          const blink = Math.floor(tl.time() * 4) % 2 === 0;
+          caretEl.style.opacity = n < diffText.length ? "1" : (blink ? "1" : "0.15");
+        }
+      }, 0.35);
+
+      tl.to("#v1-alert", {
+        opacity: 1,
+        y: 0,
+        duration: 0.24,
+        ease: "power4.out"
+      }, 1.85);
+
+      // Cut-the-curve LEFT exit (3.32s - 3.60s)
+      tl.to("#v1-inner", { x: -150, duration: 0.28, ease: "power4.in" }, 3.32);
+      tl.to("#v1-inner", { opacity: 0, duration: 0.18, ease: "none" }, 3.40);
+
+      // ---------------------------------------------------------
+      // BEAT 2 (3.6s - 7.8s): Oversized cursor + EXIT 2 + 3D UI
+      // ---------------------------------------------------------
+      gsap.set("#v2-inner", { x: 150, opacity: 0.35 });
+      gsap.set("#v2-stamp", { scale: 1.55, opacity: 0 });
+      gsap.set("#v2-title", { y: 36, opacity: 0 });
+      gsap.set("#v2-plate", { rotateX: 10, rotateY: -12, scale: 0.96 });
+      gsap.set("#v2-scan", { y: -20, opacity: 0 });
+      gsap.set("#cursor", { x: 460, y: 2020, scale: 1 });
+
+      // Cut-the-curve LEFT entry (3.60s - 3.94s)
+      tl.to("#v2-inner", { x: 0, duration: 0.34, ease: "power4.out" }, 3.60);
+      tl.to("#v2-inner", { opacity: 1, duration: 0.22, ease: "power4.out" }, 3.60);
+
+      // Oversized cursor enters physically from off-screen below -> lands tip on PreToolUse Hook button
+      tl.to("#cursor", { x: 255, y: 315, duration: 0.65, ease: "power3.out" }, 3.72);
+
+      // Click tap at 4.45s (1:2 compress/expand) + same-frame button press
+      tl.to("#cursor", { scale: 0.84, duration: 0.10, ease: "power2.in", transformOrigin: "21% 14%" }, 4.45);
+      tl.to("#cursor", { scale: 1, duration: 0.22, ease: "power2.out", transformOrigin: "21% 14%" }, 4.55);
+      tl.to("#v2-btn", { scale: 0.94, duration: 0.10, ease: "power2.in" }, 4.45);
+      tl.to("#v2-btn", { scale: 1, duration: 0.22, ease: "power2.out" }, 4.55);
+
+      // Same-frame scanline sweep (4.45s - 5.05s)
+      tl.to("#v2-scan", { opacity: 1, duration: 0.08, ease: "none" }, 4.45);
+      tl.to("#v2-scan", { y: 820, duration: 0.60, ease: "power2.inOut" }, 4.45);
+      tl.to("#v2-scan", { opacity: 0, duration: 0.12, ease: "none" }, 4.95);
+
+      // Stillness-before-climax (0.30s) -> EXIT 2 stamp slams down at 4.75s with micro-shake
+      tl.to("#v2-stamp", { scale: 1, opacity: 1, duration: 0.24, ease: "power4.out" }, 4.75);
+      tl.to("#v2-inner", { x: -10, duration: 0.05, ease: "none" }, 4.77);
+      tl.to("#v2-inner", { x: 8, duration: 0.06, ease: "none" }, 4.82);
+      tl.to("#v2-inner", { x: -4, duration: 0.06, ease: "none" }, 4.88);
+      tl.to("#v2-inner", { x: 0, duration: 0.08, ease: "power2.out" }, 4.94);
+
+      // Cursor exits physically off-frame right
+      tl.to("#cursor", { x: 1180, y: 580, duration: 0.55, ease: "power2.in" }, 5.05);
+
+      // Title + 3D camera push on mobile Playground UI
+      tl.to("#v2-title", { y: 0, opacity: 1, duration: 0.35, ease: "power4.out" }, 4.90);
+      tl.to("#v2-plate", { rotateX: 3, rotateY: -2, scale: 1.03, duration: 2.55, ease: "power2.out" }, 4.85);
+
+      // Cut-the-curve LEFT exit (7.52s - 7.80s)
+      tl.to("#v2-inner", { x: -150, duration: 0.28, ease: "power4.in" }, 7.52);
+      tl.to("#v2-inner", { opacity: 0, duration: 0.18, ease: "none" }, 7.60);
+
+      // ---------------------------------------------------------
+      // BEAT 3 (7.8s - 11.2s): Animated count-ups
+      // ---------------------------------------------------------
+      gsap.set("#v3-inner", { x: 150, opacity: 0.35 });
+      gsap.set(".stat-card", { y: 28, opacity: 0.2 });
+      gsap.set(".stat-bar-fill", { scaleX: 0 });
+
+      // Cut-the-curve LEFT entry (7.80s - 8.14s)
+      tl.to("#v3-inner", { x: 0, duration: 0.34, ease: "power4.out" }, 7.80);
+      tl.to("#v3-inner", { opacity: 1, duration: 0.22, ease: "power4.out" }, 7.80);
+
+      tl.to(".stat-card", {
+        y: 0,
+        opacity: 1,
+        duration: 0.34,
+        stagger: 0.08,
+        ease: "power4.out"
+      }, 7.92);
+
+      tl.to(".stat-bar-fill", {
+        scaleX: 1,
+        duration: 2.1,
+        stagger: 0.10,
+        ease: "power3.out"
+      }, 8.10);
+
+      const counters = { orders: 0, commits: 0, fp: 0, p50: 0 };
+      const ordersEl = document.getElementById("stat-orders");
+      const commitsEl = document.getElementById("stat-commits");
+      const fpEl = document.getElementById("stat-fp");
+      const p50El = document.getElementById("stat-p50");
+
+      tl.to(counters, {
+        orders: 58,
+        commits: 2138,
+        fp: 0.51,
+        p50: 69.5,
+        duration: 2.25,
+        ease: "power3.out",
+        onUpdate: () => {
+          ordersEl.textContent = Math.round(counters.orders).toString();
+          commitsEl.textContent = Math.round(counters.commits).toLocaleString("en-US");
+          fpEl.textContent = counters.fp.toFixed(2) + "%";
+          p50El.textContent = counters.p50.toFixed(1) + "ms";
+        }
+      }, 8.10);
+
+      // Inverse Zoom-Through exit (shrink 1 -> 0.84, 10.98s - 11.20s)
+      tl.to("#v3-inner", { scale: 0.84, duration: 0.22, ease: "power3.in" }, 10.98);
+      tl.to("#v3-inner", { opacity: 0.15, duration: 0.22, ease: "none" }, 10.98);
+
+      // ---------------------------------------------------------
+      // BEAT 4 (11.2s - 14.0s): Inverse Zoom-Through arrival + CTA
+      // ---------------------------------------------------------
+      gsap.set("#v4-inner", { scale: 1.22, opacity: 0.15 });
+      gsap.set("#v4-sheen", { x: -180 });
+
+      tl.to("#v4-inner", {
+        scale: 1,
+        opacity: 1,
+        duration: 0.52,
+        ease: "expo.out"
+      }, 11.20);
+
+      tl.to("#v4-sheen", {
+        x: 820,
+        duration: 0.95,
+        ease: "power2.inOut"
+      }, 12.10);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

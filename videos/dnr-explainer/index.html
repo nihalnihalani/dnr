@@ -1,0 +1,1066 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #0b0e14;
+        --surface: #121722;
+        --surface-2: #182030;
+        --border: #253047;
+        --ink: #f1f5f9;
+        --muted: #94a3b8;
+        --amber: #f59e0b;
+        --crimson: #ef4444;
+        --emerald: #10b981;
+        --cyan: #38bdf8;
+        --font-display: Georgia, "Times New Roman", serif;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--ground);
+        color: var(--ink);
+        font-family: var(--font-sans);
+      }
+      #root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        background: var(--ground);
+        overflow: hidden;
+      }
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(circle at 22% 20%, rgba(56, 189, 248, 0.08), transparent 44%),
+          radial-gradient(circle at 82% 78%, rgba(245, 158, 11, 0.07), transparent 44%),
+          linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px;
+      }
+      /* 80% title-safe container: 192px horizontal, 108px vertical */
+      .safe {
+        position: absolute;
+        left: 160px;
+        right: 160px;
+        top: 96px;
+        bottom: 96px;
+      }
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .scene-inner {
+        width: 100%;
+        position: relative;
+      }
+      .kicker {
+        font-family: var(--font-mono);
+        font-size: 19px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--cyan);
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .kicker-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--cyan);
+        display: inline-block;
+      }
+      .h1 {
+        font-family: var(--font-display);
+        font-size: 64px;
+        line-height: 1.08;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+      .h1 em {
+        font-style: normal;
+        color: var(--amber);
+      }
+      .sub {
+        font-size: 24px;
+        color: var(--muted);
+        margin-top: 14px;
+        line-height: 1.4;
+        max-width: 1260px;
+      }
+
+      /* ─── SCENE 1: Revert Pair -> WASM AST -> Order JSON ─── */
+      .s1-stage {
+        position: relative;
+        margin-top: 44px;
+        height: 410px;
+      }
+      .s1-cards {
+        display: grid;
+        grid-template-columns: 1fr 110px 1fr 110px 1fr;
+        align-items: stretch;
+        height: 100%;
+      }
+      .s1-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+      }
+      .s1-card.active-cyan {
+        border-color: rgba(56, 189, 248, 0.55);
+        box-shadow: 0 0 36px rgba(56, 189, 248, 0.08);
+      }
+      .s1-card.active-amber {
+        border-color: rgba(245, 158, 11, 0.55);
+        box-shadow: 0 0 36px rgba(245, 158, 11, 0.08);
+      }
+      .s1-card.active-emerald {
+        border-color: rgba(16, 185, 129, 0.55);
+        box-shadow: 0 0 36px rgba(16, 185, 129, 0.08);
+      }
+      .card-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .box-tag {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        color: var(--amber);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      .status-pill {
+        font-family: var(--font-mono);
+        font-size: 14px;
+        padding: 5px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--muted);
+      }
+      .status-pill.ok {
+        color: #34d399;
+        border-color: rgba(16, 185, 129, 0.45);
+        background: rgba(16, 185, 129, 0.12);
+      }
+      .box-title {
+        font-size: 28px;
+        font-weight: 700;
+        margin: 14px 0 8px;
+        color: var(--ink);
+      }
+      .box-mono {
+        font-family: var(--font-mono);
+        font-size: 17px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .commit-pair {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .commit-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-mono);
+        font-size: 16px;
+        padding: 10px 14px;
+        border-radius: 10px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+      }
+      .sha-badge {
+        padding: 3px 8px;
+        border-radius: 6px;
+        font-weight: 700;
+        font-size: 14px;
+      }
+      .sha-c {
+        background: rgba(56, 189, 248, 0.16);
+        color: var(--cyan);
+      }
+      .sha-r {
+        background: rgba(239, 68, 68, 0.16);
+        color: #fca5a5;
+      }
+      .lang-pills {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+      }
+      .lang-pill {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        font-weight: 600;
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: rgba(56, 189, 248, 0.1);
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        color: var(--cyan);
+      }
+      .ast-unit {
+        margin-top: 14px;
+        padding: 12px 14px;
+        border-radius: 10px;
+        background: var(--surface-2);
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: #fde68a;
+        line-height: 1.45;
+      }
+      .order-json {
+        margin-top: 14px;
+        padding: 14px;
+        border-radius: 10px;
+        background: #0d121c;
+        border: 1px solid rgba(16, 185, 129, 0.35);
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: #a7f3d0;
+        line-height: 1.5;
+      }
+      .conn-slot {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+      }
+      .conn-svg {
+        width: 110px;
+        height: 80px;
+        overflow: visible;
+      }
+      .conn-track {
+        fill: none;
+        stroke: #1e293b;
+        stroke-width: 3;
+      }
+      .conn-draw {
+        fill: none;
+        stroke: var(--cyan);
+        stroke-width: 3.5;
+        stroke-linecap: round;
+        stroke-dasharray: 100;
+        stroke-dashoffset: 100;
+      }
+      .conn-draw-2 {
+        stroke: var(--amber);
+      }
+      .conn-arrow {
+        fill: none;
+        stroke: var(--cyan);
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .conn-arrow-2 {
+        stroke: var(--amber);
+      }
+
+      /* ─── SCENE 2: Directional (A, R) Token Multisets ─── */
+      .s2-layout {
+        margin-top: 30px;
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+      .s2-source-strip {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        overflow: hidden;
+      }
+      .s2-code-line {
+        font-family: var(--font-mono);
+        font-size: 18px;
+        color: var(--ink);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .s2-noise {
+        color: #94a3b8;
+        background: rgba(148, 163, 184, 0.12);
+        padding: 3px 8px;
+        border-radius: 6px;
+        border: 1px dashed rgba(148, 163, 184, 0.45);
+      }
+      .s2-scanner {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 6px;
+        left: 0;
+        background: var(--cyan);
+        box-shadow: 0 0 24px 6px rgba(56, 189, 248, 0.55);
+      }
+      .token-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 32px;
+      }
+      .token-panel {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 26px 28px;
+        min-height: 290px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+      }
+      .token-panel.panel-a {
+        border-color: rgba(16, 185, 129, 0.4);
+      }
+      .token-panel.panel-r {
+        border-color: rgba(239, 68, 68, 0.4);
+      }
+      .panel-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .weight-badge {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        padding: 5px 12px;
+        border-radius: 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--ink);
+      }
+      .tok-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 20px;
+      }
+      .tok {
+        font-family: var(--font-mono);
+        font-size: 19px;
+        padding: 9px 15px;
+        border-radius: 9px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+      }
+      .tok-a {
+        color: #34d399;
+        border-color: rgba(16, 185, 129, 0.5);
+        background: rgba(16, 185, 129, 0.12);
+      }
+      .tok-r {
+        color: #fca5a5;
+        border-color: rgba(239, 68, 68, 0.5);
+        background: rgba(239, 68, 68, 0.12);
+      }
+      .panel-foot {
+        font-family: var(--font-mono);
+        font-size: 15px;
+        color: var(--muted);
+        margin-top: 18px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+      }
+      .s2-core-bar {
+        background: linear-gradient(90deg, rgba(56, 189, 248, 0.1), rgba(16, 185, 129, 0.08));
+        border: 1px solid rgba(56, 189, 248, 0.4);
+        border-radius: 14px;
+        padding: 18px 26px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .core-left {
+        font-family: var(--font-mono);
+        font-size: 18px;
+        color: var(--ink);
+      }
+      .core-badges {
+        display: flex;
+        gap: 14px;
+      }
+      .core-badge {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        padding: 7px 14px;
+        border-radius: 8px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--cyan);
+      }
+
+      /* ─── SCENE 3: PreToolUse Decision Pipeline ─── */
+      .s3-stage {
+        position: relative;
+        margin-top: 44px;
+      }
+      .s3-rail-svg {
+        position: absolute;
+        top: 50%;
+        left: 40px;
+        right: 40px;
+        width: calc(100% - 80px);
+        height: 20px;
+        margin-top: -10px;
+        z-index: 0;
+      }
+      .pipe-4 {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+      }
+      .pipe-card {
+        background: var(--surface);
+        border: 2px solid var(--border);
+        border-radius: 18px;
+        padding: 28px 24px;
+        min-height: 360px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+      }
+      .pipe-num {
+        font-family: var(--font-mono);
+        font-size: 17px;
+        color: var(--muted);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .pipe-tag {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--muted);
+      }
+      .pipe-name {
+        font-size: 32px;
+        font-weight: 700;
+        margin: 14px 0 10px;
+      }
+      .pipe-desc {
+        font-family: var(--font-mono);
+        font-size: 17px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .gauge-box {
+        margin-top: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .gauge-row {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 14px;
+        color: var(--ink);
+      }
+      .gauge-track {
+        height: 8px;
+        border-radius: 999px;
+        background: #1e293b;
+        overflow: hidden;
+      }
+      .gauge-fill {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        background: var(--crimson);
+      }
+      .pipe-outcome {
+        margin-top: 18px;
+        font-family: var(--font-mono);
+        font-size: 16px;
+        font-weight: 700;
+        padding: 10px 14px;
+        border-radius: 10px;
+        text-align: center;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--muted);
+      }
+      .pipe-outcome.exit2 {
+        color: #fca5a5;
+        background: rgba(239, 68, 68, 0.16);
+        border-color: rgba(239, 68, 68, 0.65);
+      }
+      .pipe-outcome.exit0 {
+        color: #34d399;
+        background: rgba(16, 185, 129, 0.16);
+        border-color: rgba(16, 185, 129, 0.65);
+      }
+      .pipe-outcome.amb-out {
+        color: #fcd34d;
+        background: rgba(245, 158, 11, 0.14);
+        border-color: rgba(245, 158, 11, 0.5);
+      }
+      /* Animated highlighter frame sweeping across the 4 cards */
+      .s3-highlighter {
+        position: absolute;
+        top: -8px;
+        left: -8px;
+        width: calc(25% - 18px + 16px);
+        height: calc(100% + 16px);
+        border-radius: 22px;
+        border: 3px solid var(--amber);
+        box-shadow: 0 0 36px rgba(245, 158, 11, 0.35), inset 0 0 24px rgba(245, 158, 11, 0.08);
+        pointer-events: none;
+        z-index: 3;
+      }
+
+      /* ─── SCENE 4: Defense in Depth ─── */
+      .s4-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px;
+        margin-top: 32px;
+      }
+      .layer {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 24px 28px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        min-height: 156px;
+      }
+      .layer-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .layer-title {
+        font-family: var(--font-mono);
+        font-size: 21px;
+        font-weight: 700;
+        color: var(--cyan);
+      }
+      .layer-badge {
+        font-family: var(--font-mono);
+        font-size: 13px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        background: rgba(16, 185, 129, 0.12);
+        border: 1px solid rgba(16, 185, 129, 0.45);
+        color: #34d399;
+      }
+      .layer-body {
+        font-size: 20px;
+        color: var(--ink);
+        line-height: 1.45;
+        margin-top: 10px;
+      }
+      .layer-body code {
+        font-family: var(--font-mono);
+        font-size: 17px;
+        color: var(--amber);
+        background: var(--surface-2);
+        padding: 2px 7px;
+        border-radius: 5px;
+      }
+      .s4-vault {
+        margin-top: 24px;
+        background: linear-gradient(90deg, #131c28, #0f1b1a);
+        border: 2px solid rgba(16, 185, 129, 0.55);
+        border-radius: 16px;
+        padding: 24px 30px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 24px;
+      }
+      .vault-cmd {
+        font-family: var(--font-mono);
+        font-size: 21px;
+        color: #f8fafc;
+        margin-top: 6px;
+      }
+      .vault-cmd span {
+        color: var(--emerald);
+      }
+      .vault-sub {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+      .vault-seal {
+        font-family: var(--font-mono);
+        font-size: 17px;
+        font-weight: 700;
+        padding: 14px 22px;
+        border-radius: 12px;
+        background: rgba(16, 185, 129, 0.16);
+        border: 1px solid rgba(16, 185, 129, 0.7);
+        color: #34d399;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="34" data-width="1920" data-height="1080">
+      <div id="bg-grid" class="grid-bg clip" data-start="0" data-duration="34" data-track-index="0"></div>
+      <audio id="vo-mix" class="clip" src="assets/audio/mix.wav" data-start="0" data-duration="34" data-track-index="5"></audio>
+
+      <div class="safe">
+        <!-- ─── SCENE 1: 0.0s - 7.5s ─── -->
+        <div id="e1" class="scene clip" data-start="0" data-duration="7.5" data-track-index="1">
+          <div id="e1-inner" class="scene-inner">
+            <div class="kicker s1-wf"><span class="kicker-dot"></span>Architecture &middot; 01 / Revert Extraction</div>
+            <h1 class="h1 s1-wf">From git history to <em>AST function units.</em></h1>
+            <p class="sub s1-wf">DNR pairs each revert R with its original commit C and parses exact changed functions via vendored web-tree-sitter WASM grammars.</p>
+
+            <div class="s1-stage">
+              <div class="s1-cards">
+                <!-- Card 1: Revert Pair -->
+                <div id="s1-c1" class="s1-card active-cyan">
+                  <div>
+                    <div class="card-top">
+                      <div class="box-tag" style="color: var(--cyan);">packages/git</div>
+                      <div class="status-pill">GIT LOG</div>
+                    </div>
+                    <div class="box-title">Revert Pair (C, R)</div>
+                    <div class="box-mono">Matches &ldquo;This reverts commit &hellip;&rdquo; and trailer links.</div>
+                  </div>
+                  <div class="commit-pair">
+                    <div id="s1-sha-c" class="commit-row">
+                      <span class="sha-badge sha-c">C</span>
+                      <span>43933a1dca &middot; original</span>
+                    </div>
+                    <div id="s1-sha-r" class="commit-row">
+                      <span class="sha-badge sha-r">R</span>
+                      <span>reverts 43933a1dca</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SVG Connector 1 -->
+                <div class="conn-slot">
+                  <svg id="s1-conn-1" class="conn-svg" viewBox="0 0 110 80">
+                    <path class="conn-track" d="M 4 40 C 35 40, 65 40, 100 40" />
+                    <path id="s1-path-1" class="conn-draw" pathLength="100" d="M 4 40 C 35 40, 65 40, 100 40" />
+                    <polyline id="s1-arr-1" class="conn-arrow" points="88,28 102,40 88,52" />
+                  </svg>
+                </div>
+
+                <!-- Card 2: WASM AST -->
+                <div id="s1-c2" class="s1-card">
+                  <div>
+                    <div class="card-top">
+                      <div class="box-tag">packages/grammar</div>
+                      <div class="status-pill">WASM</div>
+                    </div>
+                    <div class="box-title">web-tree-sitter AST</div>
+                    <div class="box-mono">Vendored grammars in vendor/grammars/.</div>
+                  </div>
+                  <div>
+                    <div class="lang-pills">
+                      <span id="s1-lang-py" class="lang-pill">Python</span>
+                      <span id="s1-lang-ts" class="lang-pill">TypeScript</span>
+                      <span id="s1-lang-tsx" class="lang-pill">TSX</span>
+                    </div>
+                    <div id="s1-ast-unit" class="ast-unit">
+                      unit: FunctionDef &rarr; Query.clear_ordering
+                    </div>
+                  </div>
+                </div>
+
+                <!-- SVG Connector 2 -->
+                <div class="conn-slot">
+                  <svg id="s1-conn-2" class="conn-svg" viewBox="0 0 110 80">
+                    <path class="conn-track" d="M 4 40 C 35 40, 65 40, 100 40" />
+                    <path id="s1-path-2" class="conn-draw conn-draw-2" pathLength="100" d="M 4 40 C 35 40, 65 40, 100 40" />
+                    <polyline id="s1-arr-2" class="conn-arrow conn-arrow-2" points="88,28 102,40 88,52" />
+                  </svg>
+                </div>
+
+                <!-- Card 3: DNR Order JSON -->
+                <div id="s1-c3" class="s1-card">
+                  <div>
+                    <div class="card-top">
+                      <div class="box-tag" style="color: var(--emerald);">packages/schemas</div>
+                      <div id="s1-zod-pill" class="status-pill ok">ZOD VALID</div>
+                    </div>
+                    <div class="box-title">DNR Order JSON</div>
+                    <div class="box-mono">Persisted in .dnr/orders/&lt;id&gt;.json.</div>
+                  </div>
+                  <div id="s1-order-json" class="order-json">
+                    {<br />
+                    &nbsp;&nbsp;"qualname": "Query.clear_ordering",<br />
+                    &nbsp;&nbsp;"tokens_a": 16, "tokens_r": 9<br />
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── SCENE 2: 7.5s - 16.0s ─── -->
+        <div id="e2" class="scene clip" data-start="7.5" data-duration="8.5" data-track-index="2">
+          <div id="e2-inner" class="scene-inner">
+            <div class="kicker"><span class="kicker-dot"></span>Architecture &middot; 02 / Isomorphic Core</div>
+            <h2 class="h1">Directional <em>(A, R)</em> token multisets.</h2>
+            <p class="sub">Whitespace, comments, and formatting cannot disguise a re-land. Canonical AST tokens sort directly into Added and Removed buckets.</p>
+
+            <div class="s2-layout">
+              <!-- Source strip being tokenized -->
+              <div class="s2-source-strip">
+                <div class="s2-code-line">
+                  <span style="color: var(--muted); font-size: 15px;">INPUT DIFF:</span>
+                  <span class="s2-noise" id="s2-n1"># comment</span>
+                  <span class="tok tok-a" id="s2-src-1">if</span>
+                  <span class="tok tok-a" id="s2-src-2">not</span>
+                  <span class="s2-noise" id="s2-n2">\n&nbsp;&nbsp;</span>
+                  <span class="tok tok-a" id="s2-src-3">self</span>
+                  <span class="tok tok-a" id="s2-src-4">group_by</span>
+                  <span class="tok tok-r" id="s2-src-5">Query.clear_ordering</span>
+                  <span class="tok tok-r" id="s2-src-6">drop_flag</span>
+                </div>
+                <div id="s2-scanner" class="s2-scanner"></div>
+              </div>
+
+              <!-- Two Multiset Buckets -->
+              <div class="token-grid">
+                <div id="s2-panel-a" class="token-panel panel-a">
+                  <div>
+                    <div class="panel-head">
+                      <div class="box-tag" style="color: var(--emerald);">Added Tokens Bucket (A)</div>
+                      <div class="weight-badge" id="s2-count-a">w(A) = 16</div>
+                    </div>
+                    <div class="tok-wrap">
+                      <span class="tok tok-a s2-fly-a">if</span>
+                      <span class="tok tok-a s2-fly-a">not</span>
+                      <span class="tok tok-a s2-fly-a">self</span>
+                      <span class="tok tok-a s2-fly-a">group_by</span>
+                      <span class="tok tok-a s2-fly-a">clear_ordering</span>
+                      <span class="tok tok-a s2-fly-a">True</span>
+                    </div>
+                  </div>
+                  <div class="panel-foot">Re-introducing A tokens triggers resurrection similarity</div>
+                </div>
+
+                <div id="s2-panel-r" class="token-panel panel-r">
+                  <div>
+                    <div class="panel-head">
+                      <div class="box-tag" style="color: var(--crimson);">Removed Tokens Bucket (R)</div>
+                      <div class="weight-badge" id="s2-count-r">w(R) = 9</div>
+                    </div>
+                    <div class="tok-wrap">
+                      <span class="tok tok-r s2-fly-r">Query.clear_ordering</span>
+                      <span class="tok tok-r s2-fly-r">drop_flag</span>
+                      <span class="tok tok-r s2-fly-r">old_alias</span>
+                      <span class="tok tok-r s2-fly-r">force_empty</span>
+                    </div>
+                  </div>
+                  <div class="panel-foot">Re-removing R tokens completes two-sided resurrection</div>
+                </div>
+              </div>
+
+              <!-- Isomorphic Core Bar -->
+              <div id="s2-core-bar" class="s2-core-bar">
+                <div class="core-left">
+                  <strong style="color: var(--cyan);">packages/core</strong> &mdash; identical match engine in CLI &amp; browser Playground
+                </div>
+                <div class="core-badges">
+                  <span class="core-badge">0 node:* imports</span>
+                  <span class="core-badge">edit &ge; 0.60</span>
+                  <span class="core-badge">two-sided &ge; 0.30</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── SCENE 3: 16.0s - 25.0s ─── -->
+        <div id="e3" class="scene clip" data-start="16.0" data-duration="9.0" data-track-index="3">
+          <div id="e3-inner" class="scene-inner">
+            <div class="kicker"><span class="kicker-dot"></span>Architecture &middot; 03 / PreToolUse Decision Order</div>
+            <h2 class="h1">Strict order: <em>protect &rarr; match &rarr; warn &rarr; allow.</em></h2>
+            <p class="sub">Tampered or invalid DNR state never fails open. Every agent file write is evaluated in deterministic sequence before disk mutation.</p>
+
+            <div class="s3-stage">
+              <!-- Connecting rail -->
+              <svg class="s3-rail-svg" viewBox="0 0 1400 20" preserveAspectRatio="none">
+                <line x1="0" y1="10" x2="1400" y2="10" stroke="#1e293b" stroke-width="4" />
+                <line id="s3-rail-fill" x1="0" y1="10" x2="1400" y2="10" stroke="#f59e0b" stroke-width="4" stroke-dasharray="1400" stroke-dashoffset="1400" />
+              </svg>
+
+              <!-- Animated Highlighter Frame -->
+              <div id="s3-hl" class="s3-highlighter"></div>
+
+              <div class="pipe-4">
+                <div id="s3-p1" class="pipe-card">
+                  <div>
+                    <div class="pipe-num"><span>01</span><span class="pipe-tag">FAIL-CLOSED</span></div>
+                    <div class="pipe-name">Protect</div>
+                    <div class="pipe-desc">Denies writes to .dnr/**, .git/**, and .kiro/hooks/**.</div>
+                  </div>
+                  <div id="s3-o1" class="pipe-outcome amb-out">GUARDED PATHS</div>
+                </div>
+
+                <div id="s3-p2" class="pipe-card">
+                  <div>
+                    <div class="pipe-num"><span>02</span><span class="pipe-tag">THRESHOLD</span></div>
+                    <div class="pipe-name">Match</div>
+                    <div class="pipe-desc">Stops resurrections before the file changes on disk.</div>
+                    <div class="gauge-box">
+                      <div class="gauge-row"><span>edit</span><span>&ge; 0.60</span></div>
+                      <div class="gauge-track"><div id="s3-g1" class="gauge-fill"></div></div>
+                      <div class="gauge-row"><span>two-sided</span><span>&ge; 0.30</span></div>
+                      <div class="gauge-track"><div id="s3-g2" class="gauge-fill"></div></div>
+                    </div>
+                  </div>
+                  <div id="s3-o2" class="pipe-outcome exit2">EXIT 2 &middot; BLOCKED</div>
+                </div>
+
+                <div id="s3-p3" class="pipe-card">
+                  <div>
+                    <div class="pipe-num"><span>03</span><span class="pipe-tag">ADVISORY</span></div>
+                    <div class="pipe-name">Warn</div>
+                    <div class="pipe-desc">First non-matching edit to a covered AST function unit.</div>
+                  </div>
+                  <div id="s3-o3" class="pipe-outcome">CONTEXT SHOWN</div>
+                </div>
+
+                <div id="s3-p4" class="pipe-card">
+                  <div>
+                    <div class="pipe-num"><span>04</span><span class="pipe-tag">PERMITTED</span></div>
+                    <div class="pipe-name">Allow</div>
+                    <div class="pipe-desc">Unrelated edit or valid human-signed grant.</div>
+                  </div>
+                  <div id="s3-o4" class="pipe-outcome exit0">EXIT 0 &middot; PASS</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ─── SCENE 4: 25.0s - 34.0s ─── -->
+        <div id="e4" class="scene clip" data-start="25.0" data-duration="9.0" data-track-index="4">
+          <div id="e4-inner" class="scene-inner">
+            <div class="kicker"><span class="kicker-dot"></span>Architecture &middot; 04 / Defense in Depth</div>
+            <h2 class="h1">Every bypass path <em>closed.</em></h2>
+
+            <div class="s4-grid">
+              <div id="s4-l1" class="layer">
+                <div class="layer-head">
+                  <div class="layer-title">01 &middot; guard-shell Hook</div>
+                  <div class="layer-badge">ACTIVE</div>
+                </div>
+                <div class="layer-body">Blocks <code>git cherry-pick</code>, <code>git apply</code>, and shell redirects targeting protected paths.</div>
+              </div>
+
+              <div id="s4-l2" class="layer">
+                <div class="layer-head">
+                  <div class="layer-title">02 &middot; Stop Backstop</div>
+                  <div class="layer-badge">ACTIVE</div>
+                </div>
+                <div class="layer-body">Audits final workspace diff at session end before handing control back.</div>
+              </div>
+
+              <div id="s4-l3" class="layer">
+                <div class="layer-head">
+                  <div class="layer-title">03 &middot; pre-commit Gate</div>
+                  <div class="layer-badge">LOCAL GIT</div>
+                </div>
+                <div class="layer-body">Runs <code>dnr check --staged</code> locally before any commit is recorded.</div>
+              </div>
+
+              <div id="s4-l4" class="layer">
+                <div class="layer-head">
+                  <div class="layer-title">04 &middot; dnr-crew PR Check</div>
+                  <div class="layer-badge">CI / PR</div>
+                </div>
+                <div class="layer-body">Enforces <code>dnr check --commit</code> across pull requests in CI.</div>
+              </div>
+            </div>
+
+            <div id="s4-vault" class="s4-vault">
+              <div>
+                <div class="box-tag" style="color: var(--emerald);">Human-Only TTY-Verified Override</div>
+                <div class="vault-cmd">$ <span>dnr allow</span> &lt;order-id&gt; --reason "Fixed root cause"</div>
+                <div class="vault-sub">Verifies human TTY ancestry &mdash; refuses inside agent sessions.</div>
+              </div>
+              <div id="s4-seal" class="vault-seal">TTY VERIFIED &middot; HUMAN-SIGNED</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // ─── SCENE 1 (0.0s - 7.5s): Revert Pair -> WASM AST -> Order JSON ───
+      // Waterfall Entry on header
+      tl.fromTo(".s1-wf", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.28, stagger: 0.06, ease: "power4.out" }, 0.02);
+
+      // Card 1: Revert Pair (C, R)
+      tl.fromTo("#s1-c1", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 0.45);
+      tl.fromTo("#s1-sha-c", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.3, ease: "power4.out" }, 0.95);
+      tl.fromTo("#s1-sha-r", { opacity: 0, x: -24 }, { opacity: 1, x: 0, duration: 0.3, ease: "power4.out" }, 1.35);
+
+      // SVG Connector 1 draws across (after Card 2 enters)
+      tl.fromTo("#s1-conn-1", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 2.8);
+      tl.set("#s1-arr-1", { opacity: 0 }, 0.1);
+      tl.to("#s1-path-1", { strokeDashoffset: 0, duration: 0.95, ease: "power2.inOut" }, 2.9);
+      tl.to("#s1-arr-1", { opacity: 1, duration: 0.15, ease: "power2.out" }, 3.75);
+
+      // Card 2: WASM AST Parser (Python, TypeScript, TSX)
+      tl.fromTo("#s1-c2", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 2.65);
+      tl.to("#s1-c2", { borderColor: "rgba(245, 158, 11, 0.55)", duration: 0.25 }, 3.0);
+      tl.fromTo(["#s1-lang-py", "#s1-lang-ts", "#s1-lang-tsx"], { opacity: 0, scale: 0.85 }, { opacity: 1, scale: 1, duration: 0.28, stagger: 0.16, ease: "back.out(1.5)" }, 3.25);
+      tl.fromTo("#s1-ast-unit", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }, 4.05);
+
+      // SVG Connector 2 draws across (after Card 3 enters)
+      tl.fromTo("#s1-conn-2", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 5.35);
+      tl.set("#s1-arr-2", { opacity: 0 }, 0.1);
+      tl.to("#s1-path-2", { strokeDashoffset: 0, duration: 0.9, ease: "power2.inOut" }, 5.45);
+      tl.to("#s1-arr-2", { opacity: 1, duration: 0.15, ease: "power2.out" }, 6.25);
+
+      // Card 3: DNR Order JSON
+      tl.fromTo("#s1-c3", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 5.2);
+      tl.to("#s1-c3", { borderColor: "rgba(16, 185, 129, 0.55)", duration: 0.25 }, 5.55);
+      tl.fromTo("#s1-order-json", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }, 5.75);
+      tl.fromTo("#s1-zod-pill", { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(1.6)" }, 6.35);
+
+      // ─── SCENE 2 (7.5s - 16.0s): Directional (A, R) Token Multisets ───
+      // Scanner sweeps input diff using transform x (sub-pixel smooth), stripping comments/whitespace
+      tl.fromTo("#s2-scanner", { x: 0, opacity: 0 }, { opacity: 1, duration: 0.12 }, 8.15);
+      tl.to("#s2-scanner", { x: 1580, duration: 1.5, ease: "power2.inOut" }, 8.2);
+      tl.to("#s2-scanner", { opacity: 0, duration: 0.15 }, 9.65);
+
+      // Noise (comments + whitespace) shrinks/fades out
+      tl.to(["#s2-n1", "#s2-n2"], { opacity: 0.2, scale: 0.85, duration: 0.4, stagger: 0.3, ease: "power2.out" }, 8.55);
+
+      // Source tokens flash & launch into A and R buckets
+      tl.to(["#s2-src-1", "#s2-src-2", "#s2-src-3", "#s2-src-4", "#s2-src-5", "#s2-src-6"], {
+        y: 26, opacity: 0.45, duration: 0.45, stagger: 0.12, ease: "power2.in"
+      }, 9.5);
+
+      // Tokens visibly fly/sort into Added (A) and Removed (R) buckets
+      tl.fromTo(".s2-fly-a", { opacity: 0, x: -40, y: -90, scale: 0.8 }, {
+        opacity: 1, x: 0, y: 0, scale: 1, duration: 0.48, stagger: 0.18, ease: "power4.out"
+      }, 9.9);
+      tl.fromTo(".s2-fly-r", { opacity: 0, x: 40, y: -90, scale: 0.8 }, {
+        opacity: 1, x: 0, y: 0, scale: 1, duration: 0.48, stagger: 0.22, ease: "power4.out"
+      }, 11.1);
+
+      // Weight badges pop on settle
+      tl.fromTo(["#s2-count-a", "#s2-count-r"], { scale: 0.9 }, { scale: 1.06, duration: 0.25, yoyo: true, repeat: 1, ease: "power2.out" }, 12.2);
+
+      // Isomorphic Core bar reveals
+      tl.fromTo("#s2-core-bar", { opacity: 0, y: 22 }, { opacity: 1, y: 0, duration: 0.45, ease: "power4.out" }, 13.0);
+
+      // ─── SCENE 3 (16.0s - 25.0s): PreToolUse Decision Order ───
+      // Rail & highlighter sweep across protect -> match -> warn -> allow
+      tl.set("#s3-hl", { opacity: 0, x: 0, borderColor: "#f59e0b" }, 16.0);
+      tl.set("#s3-o2", { opacity: 0, scale: 0.9 }, 16.0);
+      tl.set("#s3-o4", { opacity: 0, scale: 0.9 }, 16.0);
+
+      // Stage 1: Protect (16.6s - 18.6s)
+      tl.to("#s3-hl", { opacity: 1, duration: 0.25, ease: "power2.out" }, 16.6);
+      tl.to("#s3-p1", { borderColor: "rgba(245, 158, 11, 0.7)", duration: 0.25 }, 16.7);
+      tl.to("#s3-rail-fill", { strokeDashoffset: 1050, duration: 0.7, ease: "power2.out" }, 16.8);
+
+      // Stage 2: Match (18.6s - 21.4s)
+      tl.to("#s3-hl", { x: 406, borderColor: "#ef4444", duration: 0.55, ease: "power3.inOut" }, 18.5);
+      tl.to("#s3-rail-fill", { strokeDashoffset: 700, stroke: "#ef4444", duration: 0.55, ease: "power3.inOut" }, 18.5);
+      tl.to("#s3-p2", { borderColor: "rgba(239, 68, 68, 0.8)", backgroundColor: "#171018", duration: 0.3 }, 18.9);
+      tl.to("#s3-g1", { width: "78%", duration: 0.65, ease: "power3.out" }, 19.1);
+      tl.to("#s3-g2", { width: "62%", duration: 0.65, ease: "power3.out" }, 19.35);
+      // 0.35s stillness-before-climax, then EXIT 2 stamps!
+      tl.to("#s3-o2", { opacity: 1, scale: 1, duration: 0.28, ease: "back.out(1.6)" }, 20.35);
+
+      // Stage 3: Warn (21.4s - 22.8s)
+      tl.to("#s3-hl", { x: 812, borderColor: "#38bdf8", duration: 0.5, ease: "power3.inOut" }, 21.4);
+      tl.to("#s3-rail-fill", { strokeDashoffset: 350, stroke: "#38bdf8", duration: 0.5, ease: "power3.inOut" }, 21.4);
+      tl.to("#s3-p3", { borderColor: "rgba(56, 189, 248, 0.65)", duration: 0.25 }, 21.75);
+
+      // Stage 4: Allow (22.8s - 24.5s)
+      tl.to("#s3-hl", { x: 1218, borderColor: "#10b981", duration: 0.5, ease: "power3.inOut" }, 22.75);
+      tl.to("#s3-rail-fill", { strokeDashoffset: 0, stroke: "#10b981", duration: 0.5, ease: "power3.inOut" }, 22.75);
+      tl.to("#s3-p4", { borderColor: "rgba(16, 185, 129, 0.75)", duration: 0.25 }, 23.1);
+      tl.to("#s3-o4", { opacity: 1, scale: 1, duration: 0.28, ease: "back.out(1.6)" }, 23.35);
+
+      // ─── SCENE 4 (25.0s - 34.0s): Defense in Depth ───
+      tl.fromTo("#s4-l1", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 25.55);
+      tl.fromTo("#s4-l2", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 26.65);
+      tl.fromTo("#s4-l3", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 27.85);
+      tl.fromTo("#s4-l4", { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: 0.4, ease: "power4.out" }, 29.05);
+
+      // Human-Only TTY-Verified Vault Bar
+      tl.fromTo("#s4-vault", { opacity: 0, y: 28 }, { opacity: 1, y: 0, duration: 0.5, ease: "power4.out" }, 30.3);
+      tl.fromTo("#s4-seal", { opacity: 0, scale: 0.88 }, { opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.5)" }, 31.25);
+
+      window.__timelines["main"] = tl;
+
+      // <seams:auto> — generated by seam-stamp.mjs from ledger.json; do not hand-edit.
+      // Regenerate: node <motion-doctrine>/scripts/seam-stamp.mjs --ledger ledger.json --write index.html
+      gsap.set("#e1-inner", { autoAlpha: 1, xPercent: 0, yPercent: 0, scale: 1, filter: "blur(0px)", transformOrigin: "50% 50%" });
+      gsap.set(["#e2-inner","#e3-inner","#e4-inner"], { autoAlpha: 0, xPercent: 0, yPercent: 0, scale: 1, filter: "blur(0px)", transformOrigin: "50% 50%" });
+      
+      // SEAM — s1->s2 : cut-the-curve LEFT (cut @7.5)
+      tl.to("#e1-inner", { xPercent: -12, autoAlpha: 0, duration: 0.34, ease: "power3.in" }, 7.16);
+      tl.set("#e1-inner", { autoAlpha: 0 }, 7.5);
+      tl.fromTo("#e2-inner", { xPercent: 10, autoAlpha: 0.35 }, { xPercent: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out", immediateRender: false }, 7.5);
+      
+      // SEAM — s2->s3 : cut-the-curve LEFT (cut @16)
+      tl.to("#e2-inner", { xPercent: -12, autoAlpha: 0, duration: 0.34, ease: "power3.in" }, 15.66);
+      tl.set("#e2-inner", { autoAlpha: 0 }, 16);
+      tl.fromTo("#e3-inner", { xPercent: 10, autoAlpha: 0.35 }, { xPercent: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out", immediateRender: false }, 16);
+      
+      // SEAM — s3->s4 : cut-the-curve LEFT (cut @25)
+      tl.to("#e3-inner", { xPercent: -12, autoAlpha: 0, duration: 0.34, ease: "power3.in" }, 24.66);
+      tl.set("#e3-inner", { autoAlpha: 0 }, 25);
+      tl.fromTo("#e4-inner", { xPercent: 10, autoAlpha: 0.35 }, { xPercent: 0, autoAlpha: 1, duration: 0.42, ease: "power4.out", immediateRender: false }, 25);
+      
+      // </seams:auto>
+      tl.seek(0);
+    </script>
+  </body>
+</html>

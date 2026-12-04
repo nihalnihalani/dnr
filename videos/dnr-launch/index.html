@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1920, height=1080" />
+    <title>DNR — Do Not Resurrect</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      :root {
+        --ground: #0b0e14;
+        --surface: #111622;
+        --surface-2: #171e2e;
+        --border: #232d42;
+        --border-bright: #33415c;
+        --ink: #f1f5f9;
+        --muted: #94a3b8;
+        --amber: #f59e0b;
+        --amber-dim: rgba(245, 158, 11, 0.14);
+        --crimson: #ef4444;
+        --crimson-dim: rgba(239, 68, 68, 0.16);
+        --emerald: #10b981;
+        --emerald-dim: rgba(16, 185, 129, 0.14);
+        --font-display: Georgia, "Times New Roman", serif;
+        --font-sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+        --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, monospace;
+      }
+
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html,
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--ground);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      #root {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        background: var(--ground);
+        overflow: hidden;
+      }
+
+      .grid-bg {
+        position: absolute;
+        inset: 0;
+        background-image:
+          radial-gradient(circle at 78% 24%, rgba(245, 158, 11, 0.08), transparent 46%),
+          radial-gradient(circle at 18% 82%, rgba(239, 68, 68, 0.08), transparent 44%),
+          radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.04), transparent 60%),
+          linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+          linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+        background-size: 100% 100%, 100% 100%, 100% 100%, 64px 64px, 64px 64px;
+      }
+
+      .safe {
+        position: absolute;
+        left: 160px;
+        right: 160px;
+        top: 108px;
+        bottom: 108px;
+      }
+
+      .scene {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      .scene-inner {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        position: relative;
+      }
+
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-family: var(--font-mono);
+        font-size: 19px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--amber);
+        margin-bottom: 18px;
+      }
+
+      .kicker-dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--amber);
+        display: inline-block;
+      }
+
+      .h1 {
+        font-family: var(--font-display);
+        font-size: 82px;
+        line-height: 1.05;
+        letter-spacing: -0.025em;
+        font-weight: 400;
+      }
+
+      .h1 em {
+        font-style: normal;
+        color: var(--amber);
+      }
+
+      .h1 em.red {
+        color: var(--crimson);
+      }
+
+      .sub {
+        font-size: 27px;
+        line-height: 1.45;
+        color: var(--muted);
+        max-width: 1120px;
+        margin-top: 20px;
+      }
+
+      /* ── Scene 1: Problem Hook ─────────────────────────────────────────── */
+      .s1-headline-wrap {
+        overflow: hidden;
+      }
+
+      .stat-row {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 32px;
+        margin-top: 44px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 36px 40px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.45);
+        position: relative;
+        overflow: hidden;
+      }
+
+      .card-accent-top {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: linear-gradient(90deg, var(--crimson), rgba(239, 68, 68, 0.1));
+      }
+
+      .stat-num {
+        font-family: var(--font-display);
+        font-size: 84px;
+        color: var(--crimson);
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .stat-label {
+        font-size: 25px;
+        color: var(--ink);
+        margin-top: 16px;
+        font-weight: 600;
+      }
+
+      .stat-src {
+        font-family: var(--font-mono);
+        font-size: 17px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+
+      .decay-bar-track {
+        margin-top: 18px;
+        height: 8px;
+        border-radius: 4px;
+        background: var(--surface-2);
+        overflow: hidden;
+      }
+
+      .decay-bar-fill {
+        height: 100%;
+        width: 100%;
+        border-radius: 4px;
+        background: linear-gradient(90deg, var(--amber), var(--crimson));
+        transform-origin: left center;
+      }
+
+      /* ── Scene 2: Solution + 3D Tilted Playground + Oversized Cursor ───── */
+      .split-s2 {
+        display: grid;
+        grid-template-columns: 0.88fr 1.12fr;
+        gap: 44px;
+        align-items: center;
+      }
+
+      .step-list {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        margin-top: 26px;
+      }
+
+      .step-item {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 18px 24px;
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        position: relative;
+      }
+
+      .step-item.active-amber {
+        border-color: rgba(245, 158, 11, 0.75);
+        background: rgba(245, 158, 11, 0.08);
+      }
+
+      .step-item.active-red {
+        border-color: rgba(239, 68, 68, 0.8);
+        background: rgba(239, 68, 68, 0.09);
+      }
+
+      .step-num {
+        width: 44px;
+        height: 44px;
+        border-radius: 10px;
+        background: var(--amber-dim);
+        border: 1px solid rgba(245, 158, 11, 0.45);
+        color: var(--amber);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: var(--font-mono);
+        font-weight: 700;
+        font-size: 20px;
+        flex-shrink: 0;
+      }
+
+      .step-num.red {
+        background: var(--crimson-dim);
+        border-color: rgba(239, 68, 68, 0.5);
+        color: #fca5a5;
+      }
+
+      .step-title {
+        font-size: 22px;
+        font-weight: 600;
+      }
+
+      .step-desc {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        color: var(--muted);
+        margin-top: 4px;
+      }
+
+      .stage-3d {
+        perspective: 1400px;
+        position: relative;
+      }
+
+      .plate-3d {
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--border-bright);
+        box-shadow: 0 36px 90px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+        background: #0d1117;
+        position: relative;
+      }
+
+      .plate-3d img {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+
+      .ui-highlight-box {
+        position: absolute;
+        border-radius: 10px;
+        border: 2px solid var(--amber);
+        background: rgba(245, 158, 11, 0.12);
+        box-shadow: 0 0 28px rgba(245, 158, 11, 0.35);
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      .ui-highlight-box.red {
+        border-color: var(--crimson);
+        background: rgba(239, 68, 68, 0.14);
+        box-shadow: 0 0 28px rgba(239, 68, 68, 0.4);
+      }
+
+      /* Oversized macOS Cursor (7cqw ≈ 134px at 1920) */
+      .cursor-wrap {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 7cqw;
+        height: 7cqw;
+        z-index: 30;
+        filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+        pointer-events: none;
+        will-change: transform;
+      }
+
+      .click-ripple {
+        position: absolute;
+        width: 68px;
+        height: 68px;
+        border-radius: 50%;
+        border: 3px solid var(--amber);
+        pointer-events: none;
+        z-index: 25;
+        opacity: 0;
+      }
+
+      .click-ripple.red {
+        border-color: var(--crimson);
+      }
+
+      /* ── Scene 3: Live Block Proof + Scanline + Order/Play UI ──────────── */
+      .split-s3 {
+        display: grid;
+        grid-template-columns: 0.96fr 1.04fr;
+        gap: 40px;
+        align-items: center;
+      }
+
+      .block-box {
+        background: #130f15;
+        border: 2px solid rgba(239, 68, 68, 0.65);
+        border-radius: 18px;
+        padding: 32px 36px;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+      }
+
+      .scanline {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 4px;
+        background: linear-gradient(90deg, transparent, var(--crimson), #fca5a5, var(--crimson), transparent);
+        box-shadow: 0 0 24px 6px rgba(239, 68, 68, 0.55);
+        pointer-events: none;
+        opacity: 0;
+      }
+
+      .pill-red {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 18px;
+        border-radius: 8px;
+        background: rgba(239, 68, 68, 0.16);
+        border: 1px solid var(--crimson);
+        color: #fca5a5;
+        font-family: var(--font-mono);
+        font-size: 20px;
+        font-weight: 700;
+        margin-bottom: 18px;
+      }
+
+      .mono-log {
+        font-family: var(--font-mono);
+        font-size: 19px;
+        line-height: 1.55;
+        color: #e2e8f0;
+        background: rgba(11, 14, 20, 0.85);
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 20px 22px;
+      }
+
+      .mono-log .hl-red {
+        color: #fca5a5;
+        font-weight: 700;
+      }
+
+      .mono-log .hl-amber {
+        color: var(--amber);
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-top: 20px;
+      }
+
+      .chip {
+        font-family: var(--font-mono);
+        font-size: 17px;
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: var(--surface-2);
+        border: 1px solid var(--border);
+        color: var(--amber);
+      }
+
+      .chip.green {
+        color: var(--emerald);
+        border-color: rgba(16, 185, 129, 0.4);
+      }
+
+      .plate-stack {
+        position: relative;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--border-bright);
+        box-shadow: 0 28px 80px rgba(0, 0, 0, 0.65);
+        aspect-ratio: 2880 / 1800;
+        background: #0d1117;
+      }
+
+      .plate-stack img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      /* ── Scene 4: Real Census & Perf ───────────────────────────────────── */
+      .metrics-4 {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 24px;
+        margin-top: 36px;
+      }
+
+      .m-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 28px 26px;
+        box-shadow: 0 20px 55px rgba(0, 0, 0, 0.4);
+      }
+
+      .m-val {
+        font-family: var(--font-display);
+        font-size: 62px;
+        color: var(--emerald);
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .m-lbl {
+        font-size: 20px;
+        font-weight: 600;
+        margin-top: 12px;
+      }
+
+      .m-sub {
+        font-family: var(--font-mono);
+        font-size: 16px;
+        color: var(--muted);
+        margin-top: 6px;
+      }
+
+      .perf-strip {
+        margin-top: 28px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 22px 28px;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 28px;
+      }
+
+      .perf-item-head {
+        display: flex;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 16px;
+        margin-bottom: 10px;
+      }
+
+      .perf-bar-bg {
+        height: 10px;
+        border-radius: 5px;
+        background: var(--surface-2);
+        overflow: hidden;
+      }
+
+      .perf-bar-fg {
+        height: 100%;
+        border-radius: 5px;
+        background: var(--emerald);
+        transform-origin: left center;
+      }
+
+      .perf-bar-fg.amber {
+        background: var(--amber);
+      }
+
+      /* ── Scene 5: Brand Lockup ─────────────────────────────────────────── */
+      .center {
+        align-items: center;
+        text-align: center;
+      }
+
+      .emblem-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 28px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid rgba(245, 158, 11, 0.5);
+        color: var(--amber);
+        font-family: var(--font-mono);
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        margin-bottom: 26px;
+        box-shadow: 0 18px 50px rgba(245, 158, 11, 0.12);
+      }
+
+      .cmd-pill {
+        margin-top: 34px;
+        padding: 20px 42px;
+        border-radius: 14px;
+        background: var(--surface-2);
+        border: 1px solid var(--border-bright);
+        font-family: var(--font-mono);
+        font-size: 32px;
+        color: var(--emerald);
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      }
+
+      .caret {
+        display: inline-block;
+        width: 14px;
+        height: 32px;
+        background: var(--emerald);
+        margin-left: 4px;
+      }
+
+      .repo-url {
+        font-family: var(--font-mono);
+        font-size: 22px;
+        color: var(--muted);
+        margin-top: 22px;
+        letter-spacing: 0.02em;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="38" data-width="1920" data-height="1080">
+      <div id="grid-bg" class="grid-bg clip" data-start="0" data-duration="38" data-track-index="0"></div>
+      <audio id="vo-mix" class="clip" src="assets/audio/mix.wav" data-start="0" data-duration="38" data-track-index="6"></audio>
+
+      <div class="safe">
+        <!-- ── Scene 1: Problem Hook (0.0s - 6.5s) ──────────────────────────── -->
+        <div id="s1" class="scene clip" data-start="0" data-duration="6.5" data-track-index="1" data-track-kind="graphics">
+          <div id="s1-inner" class="scene-inner">
+            <div class="kicker"><span class="kicker-dot"></span>01 · The Resurrection Problem</div>
+            <div class="s1-headline-wrap">
+              <h1 class="h1" id="s1-h1">
+                <span class="s1-w" style="display:inline-block;">Your repository remembers why.</span><br />
+                <em class="s1-w2" style="display:inline-block;">Your agent doesn&rsquo;t.</em>
+              </h1>
+            </div>
+            <p class="sub" id="s1-sub">Prose rules in CLAUDE.md or steering files fade as context grows. Agents quietly re-land code your team already reverted.</p>
+            <div class="stat-row">
+              <div class="card" id="s1-card-1">
+                <div class="card-accent-top"></div>
+                <div class="stat-num" id="s1-num-1">0.0%</div>
+                <div class="stat-label">AI-agent PRs with reverts (up to)</div>
+                <div class="stat-src">Oukhay et al., MSR 2026 · 2.66% overall</div>
+              </div>
+              <div class="card" id="s1-card-2">
+                <div class="card-accent-top"></div>
+                <div class="stat-num" id="s1-num-2">100%</div>
+                <div class="stat-label">Prose-rule compliance after 6 turns</div>
+                <div class="stat-src">MTAC-IFBench · context decay</div>
+                <div class="decay-bar-track">
+                  <div class="decay-bar-fill" id="s1-decay-fill"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Scene 2: Solution + 3D Playground + Cursor (6.5s - 13.5s) ─────── -->
+        <div id="s2" class="scene clip" data-start="6.5" data-duration="7.0" data-track-index="2" data-track-kind="graphics">
+          <div id="s2-inner" class="scene-inner">
+            <div class="split-s2">
+              <div>
+                <div class="kicker"><span class="kicker-dot"></span>02 · Deterministic Enforcement</div>
+                <h2 class="h1" style="font-size:62px;">Turn git reverts into<br /><em>hard guardrails.</em></h2>
+                <div class="step-list">
+                  <div class="step-item" id="s2-step-1">
+                    <div class="step-num">1</div>
+                    <div>
+                      <div class="step-title">dnr scan · AST token diff</div>
+                      <div class="step-desc">web-tree-sitter Python &amp; TypeScript</div>
+                    </div>
+                  </div>
+                  <div class="step-item" id="s2-step-2">
+                    <div class="step-num">2</div>
+                    <div>
+                      <div class="step-title">dnr board · human approval</div>
+                      <div class="step-desc">TTY-verified, refuses inside agents</div>
+                    </div>
+                  </div>
+                  <div class="step-item" id="s2-step-3">
+                    <div class="step-num red">3</div>
+                    <div>
+                      <div class="step-title">PreToolUse hook blocks re-lands</div>
+                      <div class="step-desc">protect → match (edit ≥ 0.60) → exit 2</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stage-3d">
+                <div class="plate-3d" id="s2-plate">
+                  <img src="assets/images/playground-home.png" alt="DNR Playground Home" />
+                  <div class="ui-highlight-box" id="s2-hl-1" style="left:55.5%;top:21.5%;width:35.5%;height:11.5%;"></div>
+                  <div class="ui-highlight-box" id="s2-hl-2" style="left:55.5%;top:35.5%;width:35.5%;height:12.5%;"></div>
+                  <div class="ui-highlight-box red" id="s2-hl-3" style="left:57.0%;top:47.5%;width:11.0%;height:9.5%;"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="click-ripple" id="s2-ripple-1" style="left:1184px;top:295px;"></div>
+            <div class="click-ripple" id="s2-ripple-2" style="left:1184px;top:398px;"></div>
+            <div class="click-ripple red" id="s2-ripple-3" style="left:1098px;top:424px;"></div>
+            <div class="cursor-wrap" id="s2-cursor">
+              <svg viewBox="0 0 24 24" width="100%" height="100%" aria-hidden="true">
+                <path
+                  d="M5 3.5L5 19.5L9.4 15.3L12.5 21.5L15.1 20.2L12.0 14.0L18.2 14.0Z"
+                  fill="#ffffff"
+                  stroke="#111111"
+                  stroke-width="1.4"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Scene 3: Live Block Proof (13.5s - 21.5s) ─────────────────────── -->
+        <div id="s3" class="scene clip" data-start="13.5" data-duration="8.0" data-track-index="3" data-track-kind="graphics">
+          <div id="s3-inner" class="scene-inner">
+            <div class="split-s3">
+              <div class="block-box" id="s3-block-box">
+                <div class="scanline" id="s3-scanline"></div>
+                <div class="pill-red" id="s3-pill">EXIT 2 · BLOCKED BEFORE FILE WRITE</div>
+                <h2 class="h1" style="font-size:48px;margin-bottom:18px;">Django #26434 &amp; Vite #24012</h2>
+                <div class="mono-log">
+                  DNR: Reverted &ldquo;Fixed #26434 &mdash; Removed faulty clearing of ordering field when missing from explicit grouping.&rdquo;<br /><br />
+                  Matched <span class="hl-amber">Query.clear_ordering</span> (<span class="hl-red">edit 1.00 &ge; 0.60</span>).<br />
+                  Human approval required: <span class="hl-amber">dnr allow dnr-43933a1dca</span>
+                </div>
+                <div class="chips" id="s3-chips">
+                  <span class="chip">Django 43933a1dca · edit 1.00</span>
+                  <span class="chip">Vite afc44f0957 · edit 0.97</span>
+                  <span class="chip green">Hard negative · exit 0</span>
+                </div>
+              </div>
+
+              <div class="plate-stack" id="s3-plate-stack">
+                <img id="s3-img-order" src="assets/images/playground-order.png" alt="DNR Order Detail" />
+                <img id="s3-img-play" src="assets/images/playground-play.png" alt="DNR Play Mode" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Scene 4: Real Census & Perf (21.5s - 30.0s) ───────────────────── -->
+        <div id="s4" class="scene clip" data-start="21.5" data-duration="8.5" data-track-index="4" data-track-kind="graphics">
+          <div id="s4-inner" class="scene-inner">
+            <div class="kicker"><span class="kicker-dot"></span>04 · Proven Across Real Repositories</div>
+            <h2 class="h1" style="font-size:68px;">Measured on Django, Vite &amp; CPython.</h2>
+            <p class="sub">Multi-repo false-alarm census (reports/false-alarms*.json) &amp; Apple M4 Pro hook benchmarks (reports/perf.md).</p>
+
+            <div class="metrics-4">
+              <div class="m-card" id="s4-c1">
+                <div class="m-val" id="s4-v1">0</div>
+                <div class="m-lbl">Real Revert Orders</div>
+                <div class="m-sub">Django · Vite · CPython</div>
+              </div>
+              <div class="m-card" id="s4-c2">
+                <div class="m-val" id="s4-v2">0</div>
+                <div class="m-lbl">Post-Revert Commits</div>
+                <div class="m-sub">Tested at &tau; = 0.60</div>
+              </div>
+              <div class="m-card" id="s4-c3">
+                <div class="m-val" id="s4-v3">0.00%</div>
+                <div class="m-lbl">Raw False Blocks</div>
+                <div class="m-sub">11 total (4 re-lands)</div>
+              </div>
+              <div class="m-card" id="s4-c4">
+                <div class="m-val" id="s4-v4">0.0ms</div>
+                <div class="m-lbl">Fast Path p50</div>
+                <div class="m-sub">71.9ms p95 (&lt; 80ms)</div>
+              </div>
+            </div>
+
+            <div class="perf-strip" id="s4-perf-strip">
+              <div id="s4-row-1" style="padding:10px 14px;border-radius:10px;border:1px solid transparent;">
+                <div class="perf-item-head">
+                  <span>Fast path (uncovered)</span>
+                  <span style="color:var(--emerald);">69.5ms p50 · 71.9ms p95</span>
+                </div>
+                <div class="perf-bar-bg"><div class="perf-bar-fg" id="s4-bar-1" style="width:24%;"></div></div>
+              </div>
+              <div id="s4-row-2" style="padding:10px 14px;border-radius:10px;border:1px solid transparent;">
+                <div class="perf-item-head">
+                  <span>Match block (exit 2)</span>
+                  <span style="color:var(--emerald);">168.8ms p50 · 179.2ms p95</span>
+                </div>
+                <div class="perf-bar-bg"><div class="perf-bar-fg" id="s4-bar-2" style="width:59%;"></div></div>
+              </div>
+              <div id="s4-row-3" style="padding:10px 14px;border-radius:10px;border:1px solid transparent;">
+                <div class="perf-item-head">
+                  <span>Rename + re-apply index</span>
+                  <span style="color:var(--amber);">164.8ms p50 · 192.6ms p95</span>
+                </div>
+                <div class="perf-bar-bg"><div class="perf-bar-fg amber" id="s4-bar-3" style="width:64%;"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ── Scene 5: Brand Lockup (30.0s - 38.0s) ─────────────────────────── -->
+        <div id="s5" class="scene center clip" data-start="30.0" data-duration="8.0" data-track-index="5" data-track-kind="graphics">
+          <div id="s5-inner" class="scene-inner center">
+            <div class="emblem-badge" id="s5-badge">
+              <svg width="26" height="30" viewBox="0 0 26 30" fill="none" aria-hidden="true">
+                <path d="M3 13C3 7.477 7.477 3 13 3C18.523 3 23 7.477 23 13V27H3V13Z" stroke="#f59e0b" stroke-width="2.4" fill="rgba(245,158,11,0.12)" />
+                <path d="M13 9V19M9 13H17" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" />
+              </svg>
+              DNR · DO NOT RESURRECT
+            </div>
+            <h2 class="h1" id="s5-h1" style="font-size:88px;">Some changes should <em>stay dead.</em></h2>
+            <div class="cmd-pill" id="s5-cmd">
+              <span id="s5-cmd-text">$ npx dnr-guard init</span>
+              <span class="caret" id="s5-caret"></span>
+            </div>
+            <div class="repo-url" id="s5-url">github.com/nihalnihalani/dnr · nihalnihalani.github.io/dnr</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const tl = gsap.timeline({ paused: true });
+
+      // ── Scene 1 (0.0s - 6.5s): Problem Hook ───────────────────────────────
+      tl.fromTo("#s1-inner", { x: 40, opacity: 0.85 }, { x: 0, opacity: 1, duration: 0.35, ease: "power4.out" }, 0);
+      tl.fromTo(".s1-w", { y: 54 }, { y: 0, duration: 0.22, ease: "power4.out" }, 0.08);
+      tl.fromTo(".s1-w2", { y: 54 }, { y: 0, duration: 0.24, ease: "power4.out" }, 0.20);
+      tl.fromTo("#s1-sub", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 0.35);
+
+      tl.fromTo("#s1-card-1", { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.38, ease: "power3.out" }, 0.9);
+      tl.fromTo("#s1-card-2", { y: 36, opacity: 0 }, { y: 0, opacity: 1, duration: 0.38, ease: "power3.out" }, 1.1);
+
+      const s1Counter1 = { val: 0 };
+      const s1El1 = document.getElementById("s1-num-1");
+      tl.to(
+        s1Counter1,
+        {
+          val: 7.6,
+          duration: 1.5,
+          ease: "power2.out",
+          onUpdate: () => {
+            s1El1.textContent = s1Counter1.val.toFixed(1) + "%";
+          },
+        },
+        1.15
+      );
+
+      const s1Counter2 = { val: 100 };
+      const s1El2 = document.getElementById("s1-num-2");
+      tl.to(
+        s1Counter2,
+        {
+          val: 0,
+          duration: 1.8,
+          ease: "power2.inOut",
+          onUpdate: () => {
+            s1El2.textContent = Math.round(s1Counter2.val) + "%";
+          },
+        },
+        2.5
+      );
+      tl.fromTo("#s1-decay-fill", { scaleX: 1 }, { scaleX: 0.03, duration: 1.8, ease: "power2.inOut" }, 2.5);
+
+      // Cut the curve LEFT exit at 6.18s -> 6.50s
+      tl.to("#s1-inner", { x: -230, duration: 0.32, ease: "power4.in" }, 6.18);
+      tl.to("#s1-inner", { opacity: 0, duration: 0.24, ease: "none" }, 6.18);
+
+      // ── Scene 2 (6.5s - 13.5s): Solution + 3D Playground + Cursor ─────────
+      tl.fromTo("#s2-inner", { x: 230, opacity: 0.35 }, { x: 0, opacity: 1, duration: 0.38, ease: "power4.out" }, 6.5);
+      gsap.set("#s2-plate", { rotateY: -9, rotateX: 3, scale: 0.98 });
+      tl.to("#s2-plate", { rotateY: -4, rotateX: 1.5, scale: 1.0, duration: 5.5, ease: "power1.out" }, 6.9);
+
+      // Cursor enters physically from off-screen bottom (tip targets Step 1 in Playground UI)
+      gsap.set("#s2-cursor", { x: 1050, y: 1020 });
+      gsap.set("#s2-ripple-1, #s2-ripple-2, #s2-ripple-3", { opacity: 0, scale: 0.3 });
+      tl.to("#s2-cursor", { x: 1208, y: 311, duration: 0.72, ease: "power3.out" }, 6.95);
+
+      // Click 1 at 7.8s -> ignites Step 1 (dnr scan)
+      tl.to("#s2-cursor", { scale: 0.84, duration: 0.1, ease: "power2.in", transformOrigin: "21% 14%" }, 7.8);
+      tl.to("#s2-cursor", { scale: 1, duration: 0.22, ease: "power2.out", transformOrigin: "21% 14%" }, 7.9);
+      tl.fromTo("#s2-ripple-1", { scale: 0.3, opacity: 0.9 }, { scale: 1.6, opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }, 7.8);
+      tl.to("#s2-hl-1", { opacity: 1, duration: 0.15 }, 7.8);
+      tl.to("#s2-step-1", { scale: 0.97, duration: 0.1, ease: "power2.in" }, 7.8);
+      tl.to("#s2-step-1", { scale: 1, borderColor: "rgba(245,158,11,0.8)", backgroundColor: "rgba(245,158,11,0.09)", duration: 0.22, ease: "power2.out" }, 7.9);
+
+      // Glide to Step 2 (dnr board human approval)
+      tl.to("#s2-cursor", { x: 1208, y: 415, duration: 0.65, ease: "power2.inOut" }, 9.05);
+      // Click 2 at 9.8s -> ignites Step 2
+      tl.to("#s2-cursor", { scale: 0.84, duration: 0.1, ease: "power2.in", transformOrigin: "21% 14%" }, 9.8);
+      tl.to("#s2-cursor", { scale: 1, duration: 0.22, ease: "power2.out", transformOrigin: "21% 14%" }, 9.9);
+      tl.fromTo("#s2-ripple-2", { scale: 0.3, opacity: 0.9 }, { scale: 1.6, opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }, 9.8);
+      tl.to("#s2-hl-1", { opacity: 0.25, duration: 0.2 }, 9.8);
+      tl.to("#s2-hl-2", { opacity: 1, duration: 0.15 }, 9.8);
+      tl.to("#s2-step-2", { scale: 0.97, duration: 0.1, ease: "power2.in" }, 9.8);
+      tl.to("#s2-step-2", { scale: 1, borderColor: "rgba(245,158,11,0.8)", backgroundColor: "rgba(245,158,11,0.09)", duration: 0.22, ease: "power2.out" }, 9.9);
+
+      // Glide to Step 3 (PreToolUse BLOCK)
+      tl.to("#s2-cursor", { x: 1120, y: 440, duration: 0.65, ease: "power2.inOut" }, 10.95);
+      // Click 3 at 11.7s -> ignites Step 3
+      tl.to("#s2-cursor", { scale: 0.84, duration: 0.1, ease: "power2.in", transformOrigin: "21% 14%" }, 11.7);
+      tl.to("#s2-cursor", { scale: 1, duration: 0.22, ease: "power2.out", transformOrigin: "21% 14%" }, 11.8);
+      tl.fromTo("#s2-ripple-3", { scale: 0.3, opacity: 0.9 }, { scale: 1.7, opacity: 0, duration: 0.45, ease: "power2.out", immediateRender: false }, 11.7);
+      tl.to("#s2-hl-2", { opacity: 0.25, duration: 0.2 }, 11.7);
+      tl.to("#s2-hl-3", { opacity: 1, duration: 0.15 }, 11.7);
+      tl.to("#s2-step-3", { scale: 0.97, duration: 0.1, ease: "power2.in" }, 11.7);
+      tl.to("#s2-step-3", { scale: 1, borderColor: "rgba(239,68,68,0.85)", backgroundColor: "rgba(239,68,68,0.10)", duration: 0.22, ease: "power2.out" }, 11.8);
+
+      // Cursor drifts aside and exits physically before cut
+      tl.to("#s2-cursor", { x: 1740, y: 640, duration: 0.45, ease: "power2.in" }, 12.6);
+
+      // Cut the curve LEFT exit at 13.18s -> 13.50s
+      tl.to("#s2-inner", { x: -230, duration: 0.32, ease: "power4.in" }, 13.18);
+      tl.to("#s2-inner", { opacity: 0, duration: 0.24, ease: "none" }, 13.18);
+
+      // ── Scene 3 (13.5s - 21.5s): Live Block Proof ─────────────────────────
+      tl.fromTo("#s3-inner", { x: 230, opacity: 0.35 }, { x: 0, opacity: 1, duration: 0.38, ease: "power4.out" }, 13.5);
+      gsap.set("#s3-img-play", { x: 60, opacity: 0 });
+
+      // Stillness-before-climax (0.35s) then Crimson scanline sweep + EXIT 2 emphasis
+      tl.fromTo("#s3-scanline", { y: 0 }, { y: 420, duration: 0.95, ease: "power2.inOut" }, 14.25);
+      tl.to("#s3-scanline", { opacity: 1, duration: 0.15 }, 14.25);
+      tl.to("#s3-scanline", { opacity: 0, duration: 0.2 }, 15.05);
+      tl.fromTo("#s3-pill", { scale: 0.95 }, { scale: 1, duration: 0.28, ease: "back.out(1.6)" }, 14.3);
+      tl.fromTo("#s3-chips .chip", { y: 14, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.14, duration: 0.28, ease: "power3.out" }, 15.1);
+
+      // Swap Order UI -> Play UI mid-scene at 17.6s (same LEFT current), then subtle push-in
+      tl.to("#s3-img-order", { x: -60, opacity: 0, duration: 0.28, ease: "power3.in" }, 17.5);
+      tl.to("#s3-img-play", { x: 0, opacity: 1, duration: 0.36, ease: "power3.out" }, 17.65);
+      tl.to("#s3-plate-stack", { scale: 1.03, duration: 3.1, ease: "power1.out" }, 18.0);
+
+      // Cut the curve LEFT exit at 21.18s -> 21.50s
+      tl.to("#s3-inner", { x: -230, duration: 0.32, ease: "power4.in" }, 21.18);
+      tl.to("#s3-inner", { opacity: 0, duration: 0.24, ease: "none" }, 21.18);
+
+      // ── Scene 4 (21.5s - 30.0s): Real Census & Perf ──────────────────────
+      tl.fromTo("#s4-inner", { x: 230, opacity: 0.35 }, { x: 0, opacity: 1, duration: 0.38, ease: "power4.out" }, 21.5);
+      tl.fromTo("#s4-c1, #s4-c2, #s4-c3, #s4-c4", { y: 26, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.1, duration: 0.34, ease: "power3.out" }, 21.9);
+
+      const c4_1 = { v: 0 };
+      const el4_1 = document.getElementById("s4-v1");
+      tl.to(c4_1, { v: 58, duration: 1.2, ease: "power2.out", onUpdate: () => { el4_1.textContent = Math.round(c4_1.v); } }, 22.1);
+
+      const c4_2 = { v: 0 };
+      const el4_2 = document.getElementById("s4-v2");
+      tl.to(c4_2, { v: 2138, duration: 1.4, ease: "power2.out", onUpdate: () => { el4_2.textContent = Math.round(c4_2.v).toLocaleString("en-US"); } }, 22.25);
+
+      const c4_3 = { v: 0 };
+      const el4_3 = document.getElementById("s4-v3");
+      tl.to(c4_3, { v: 0.51, duration: 1.3, ease: "power2.out", onUpdate: () => { el4_3.textContent = c4_3.v.toFixed(2) + "%"; } }, 22.4);
+
+      const c4_4 = { v: 0 };
+      const el4_4 = document.getElementById("s4-v4");
+      tl.to(c4_4, { v: 69.5, duration: 1.3, ease: "power2.out", onUpdate: () => { el4_4.textContent = c4_4.v.toFixed(1) + "ms"; } }, 22.55);
+
+      tl.fromTo("#s4-perf-strip", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 24.4);
+      tl.fromTo("#s4-bar-1, #s4-bar-2, #s4-bar-3", { scaleX: 0 }, { scaleX: 1, stagger: 0.16, duration: 0.85, ease: "power3.out" }, 24.65);
+
+      // Sequenced highlight across the 3 perf rows so the scene keeps performing
+      tl.to("#s4-row-1", { borderColor: "rgba(16,185,129,0.55)", backgroundColor: "rgba(16,185,129,0.06)", duration: 0.3 }, 26.2);
+      tl.to("#s4-row-2", { borderColor: "rgba(16,185,129,0.55)", backgroundColor: "rgba(16,185,129,0.06)", duration: 0.3 }, 27.4);
+      tl.to("#s4-row-3", { borderColor: "rgba(245,158,11,0.55)", backgroundColor: "rgba(245,158,11,0.06)", duration: 0.3 }, 28.6);
+
+      // Cut the curve LEFT exit at 29.68s -> 30.00s
+      tl.to("#s4-inner", { x: -230, duration: 0.32, ease: "power4.in" }, 29.68);
+      tl.to("#s4-inner", { opacity: 0, duration: 0.24, ease: "none" }, 29.68);
+
+      // ── Scene 5 (30.0s - 38.0s): Brand Lockup ─────────────────────────────
+      tl.fromTo("#s5-inner", { x: 230, opacity: 0.35 }, { x: 0, opacity: 1, duration: 0.42, ease: "power4.out" }, 30.0);
+      tl.fromTo("#s5-badge", { y: 18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.32, ease: "power3.out" }, 30.2);
+      tl.fromTo("#s5-h1", { y: 24, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "power3.out" }, 30.45);
+      tl.fromTo("#s5-cmd", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out" }, 31.2);
+
+      // Typing reveal for "$ npx dnr-guard init"
+      const fullCmd = "$ npx dnr-guard init";
+      const cmdEl = document.getElementById("s5-cmd-text");
+      const cmdState = { n: 2 };
+      tl.to(
+        cmdState,
+        {
+          n: fullCmd.length,
+          duration: 1.4,
+          ease: "none",
+          onUpdate: () => {
+            cmdEl.textContent = fullCmd.slice(0, Math.round(cmdState.n));
+          },
+        },
+        31.45
+      );
+      tl.fromTo("#s5-url", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.38, ease: "power3.out" }, 33.1);
+
+      // Caret blink (deterministic, finite, no repeat:-1)
+      tl.to("#s5-caret", { opacity: 0, duration: 0.25 }, 33.4);
+      tl.to("#s5-caret", { opacity: 1, duration: 0.25 }, 33.9);
+      tl.to("#s5-caret", { opacity: 0, duration: 0.25 }, 34.4);
+      tl.to("#s5-caret", { opacity: 1, duration: 0.25 }, 34.9);
+
+      window.__timelines["main"] = tl;
+      tl.seek(0);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,128 @@
+1
+00:00:00,250 --> 00:00:04,319
+A coding agent just tried to re-apply a reverted Django bug.
+
+2
+00:00:04,319 --> 00:00:09,128
+DNR stopped the write before disk changed, citing the exact revert and ticket.
+
+3
+00:00:10,578 --> 00:00:14,713
+Reverted bugs look like clean refactors to coding agents,
+
+4
+00:00:14,713 --> 00:00:17,928
+and prose rules fade over long sessions.
+
+5
+00:00:17,928 --> 00:00:22,522
+For Frankenstein, DNR stitches four eras into one write gate:
+
+6
+00:00:22,522 --> 00:00:28,954
+mid-2000s Trac tickets, git revert graphs, tree-sitter ASTs, and a 2026 Kiro pre-write hook.
+
+7
+00:00:30,104 --> 00:00:34,378
+On a real Django checkout at commit 43933a1dca,
+
+8
+00:00:34,378 --> 00:00:40,255
+dnr scan mines git history and extracts Query.clear_ordering with ticket #26434.
+
+9
+00:00:40,255 --> 00:00:46,131
+dnr orders build compiles its token signature into a draft order,
+
+10
+00:00:46,131 --> 00:00:50,405
+while human-only guards block agent wrappers from approving.
+
+11
+00:00:51,555 --> 00:00:54,769
+Draft orders never block by surprise.
+
+12
+00:00:54,769 --> 00:01:00,660
+On the local board, order dnr-43933a1dca starts as a dashed outline.
+
+13
+00:01:00,660 --> 00:01:04,945
+One maintainer click approves it into solid limestone,
+
+14
+00:01:04,945 --> 00:01:08,694
+activating enforcement with commit and ticket provenance.
+
+15
+00:01:09,944 --> 00:01:13,393
+Now an agent sends a write re-applying Query.clear_ordering.
+
+16
+00:01:13,393 --> 00:01:18,566
+The PreToolUse hook runs dnr check, scores the tree-sitter diff at 1.00,
+
+17
+00:01:18,566 --> 00:01:21,584
+and exits 2 before the file changes.
+
+18
+00:01:21,584 --> 00:01:28,482
+On the right, the local board streams the block live over SSE with zero page reload.
+
+19
+00:01:31,332 --> 00:01:38,150
+Every boundary started in Kiro specs, hooks, steering, MCP, and our Kiro Crew bot.
+
+20
+00:01:38,150 --> 00:01:41,559
+Requirement R1 mandates an exact exit-2 block.
+
+21
+00:01:41,559 --> 00:01:48,377
+Building this order from Django history pulled in test hunks that diluted the score.
+
+22
+00:01:48,377 --> 00:01:52,761
+Commit 53bb4d7 excluded test_globs, pinned R1 in golden tests,
+
+23
+00:01:52,761 --> 00:01:57,631
+and verified 17 property tests plus 102 Crew PR-check tests.
+
+24
+00:01:57,631 --> 00:02:01,527
+Live Kiro CLI trial runs remain pending login.
+
+25
+00:02:02,777 --> 00:02:07,201
+Verify the exact same WebAssembly engine in the zero-login Playground.
+
+26
+00:02:07,201 --> 00:02:11,626
+The original change blocks at 1.00 with inline token highlights.
+
+27
+00:02:11,626 --> 00:02:16,050
+Reformatting still blocks. A valid edit only warns at 0.13.
+
+28
+00:02:16,050 --> 00:02:21,802
+Human Allow once lets a fix land, then expires in the next session.
+
+29
+00:02:23,252 --> 00:02:30,009
+Across 58 real orders and 2,138 commits in Django, Vite, and CPython,
+
+30
+00:02:30,009 --> 00:02:35,640
+DNR logged 0.51% raw false blocks and caught 4 re-lands.
+
+31
+00:02:37,090 --> 00:02:42,112
+DNR keeps reverted bugs dead, with one-click human approval for real fixes.
+
+32
+00:02:42,112 --> 00:02:45,460
+Try it now in your browser—no login required.
+
