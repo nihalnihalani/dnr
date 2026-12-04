@@ -462,6 +462,29 @@ describe('apply-tool adapters (§5.8)', () => {
     expect(applyTool('str_replace', { path: 'x', old_str: 'b', new_str: 'B' }, cur).kind).toBe('passthrough');
     expect(applyTool('str_replace', { path: 'x', old_str: 'q', new_str: 'Q' }, cur).kind).toBe('passthrough');
   });
+  it('S2: Kiro CLI 3.8.2 shapes: fs_write {path,text}, str_replace {oldStr,newStr,replace_all}, delete_file {targetFile}', () => {
+    // Field names from real headless captures (fixtures/hook-events/s2-*.json, docs/spikes.md S2).
+    expect(applyTool('fs_write', { path: 'x', text: 'one\n' }, cur)).toMatchObject({
+      kind: 'write',
+      text: 'one\n',
+    });
+    expect(applyTool('fs_append', { path: 'x', text: 'z' }, cur)).toMatchObject({ text: 'a\nb\nb\nc\nz' });
+    expect(
+      applyTool('str_replace', { path: 'x', oldStr: 'a', newStr: 'A', replace_all: false }, cur),
+    ).toMatchObject({ kind: 'write', text: 'A\nb\nb\nc\n' });
+    expect(
+      applyTool('str_replace', { path: 'x', oldStr: 'b', newStr: 'B', replace_all: false }, cur).kind,
+    ).toBe('passthrough');
+    // replace_all succeeds in the tool even with several matches, so it must be scored, not passed through.
+    expect(
+      applyTool('str_replace', { path: 'x', oldStr: 'b', newStr: 'B', replace_all: true }, cur),
+    ).toMatchObject({ kind: 'write', text: 'a\nB\nB\nc\n' });
+    expect(applyTool('delete_file', { explanation: 'why', targetFile: 'x' }, cur)).toMatchObject({
+      kind: 'write',
+      path: 'x',
+      text: null,
+    });
+  });
   it('fs_append, delete_file, unknown and pathless tools', () => {
     expect(applyTool('fs_append', { path: 'x', content: 'z' }, cur)).toMatchObject({ text: 'a\nb\nb\nc\nz' });
     expect(applyTool('delete_file', { path: 'x' }, cur)).toMatchObject({ kind: 'write', text: null });

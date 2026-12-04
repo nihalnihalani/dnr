@@ -360,6 +360,55 @@ describe('tool adapters', () => {
   });
 });
 
+describe('S2: real Kiro CLI 3.8.2 tool_input shapes', () => {
+  it('S2: delete_file {targetFile} of a covered file is scored, and of a protected path is denied', async () => {
+    fx = await revertFixture();
+    const env = envFor(fx.repo);
+    const del = await runPreWrite(
+      event(
+        fx.repo,
+        'delete_file',
+        { explanation: 'cleanup', targetFile: join(fx.repo.dir, 'shop.py') },
+        { session: 's-d1' },
+      ),
+      { env },
+    );
+    expect(del.exitCode).toBe(2);
+    expect((readEventsFile(fx.repo).at(-1) as EventRecord).decision.outcome).toBe('warn_block');
+    const prot = await runPreWrite(
+      event(
+        fx.repo,
+        'delete_file',
+        { targetFile: join(fx.repo.dir, '.dnr', 'config.json') },
+        { session: 's-d2' },
+      ),
+      { env },
+    );
+    expect(prot.exitCode).toBe(2);
+    expect((readEventsFile(fx.repo).at(-1) as EventRecord).decision.outcome).toBe('deny_protected');
+  });
+
+  it('S2: fs_write {path,text} and str_replace {oldStr,newStr,replace_all} re-applications block', async () => {
+    fx = await revertFixture();
+    const env = envFor(fx.repo);
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ['fs_write', { path: join(fx.repo.dir, 'shop.py'), text: AFTER }],
+      [
+        'str_replace',
+        { path: join(fx.repo.dir, 'shop.py'), oldStr: BEFORE, newStr: AFTER, replace_all: false },
+      ],
+      [
+        'str_replace',
+        { path: join(fx.repo.dir, 'shop.py'), oldStr: BEFORE, newStr: AFTER, replace_all: true },
+      ],
+    ];
+    for (const [i, [tool, input]] of cases.entries()) {
+      const io = await runPreWrite(event(fx.repo, tool, input, { session: `s2-${i}` }), { env });
+      expect(io.exitCode, `${tool} ${JSON.stringify(Object.keys(input))}`).toBe(2);
+    }
+  });
+});
+
 describe('modes', () => {
   it('P5-05 record mode: DNR_MODE=record never blocks and records proposed_text and session_patch on every event', async () => {
     fx = await revertFixture();

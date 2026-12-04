@@ -16,7 +16,8 @@ export type ToolEffect =
 
 type Input = Record<string, unknown>;
 
-const PATH_KEYS = ['path', 'file_path', 'filePath', 'target_file', 'file'];
+// `targetFile` is Kiro CLI 3.8.2's delete_file field (spike S2); without it a delete read as "not a write".
+const PATH_KEYS = ['path', 'file_path', 'filePath', 'targetFile', 'target_file', 'file'];
 const CONTENT_KEYS = ['content', 'file_text', 'fileText', 'text', 'contents'];
 const OLD_KEYS = ['old_str', 'oldStr', 'old_string', 'oldString', 'old'];
 const NEW_KEYS = ['new_str', 'newStr', 'new_string', 'newString', 'new'];
@@ -46,7 +47,10 @@ function strReplace(tool: string, path: string, current: string | null, input: I
   const newS = pick(input, NEW_KEYS) ?? '';
   if (current === null || oldS === undefined)
     return { kind: 'passthrough', tool, path, reason: 'str_replace target missing' };
+  // Kiro CLI 3.8.2 str_replace has `replace_all` (spike S2): the tool then succeeds on several matches.
+  const all = input.replace_all === true || input.replaceAll === true;
   const n = countOccurrences(current, oldS);
+  if (all && n >= 1) return { kind: 'write', tool, path, text: current.split(oldS).join(newS) };
   if (n !== 1)
     return {
       kind: 'passthrough',
